@@ -158,7 +158,6 @@ func TestTraceKeepsTargetProjectContentOutOfTheError(t *testing.T) {
 		}
 	}
 }
-
 func resolved(t *testing.T, path string) string {
 	t.Helper()
 	result, err := filepath.EvalSymlinks(path)

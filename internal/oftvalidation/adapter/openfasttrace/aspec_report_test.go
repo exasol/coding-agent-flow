@@ -67,7 +67,6 @@ func TestReadASpecReportRefusesAnotherRootElement(t *testing.T) {
 		}
 	}
 }
-
 func TestReadASpecReportReportsAnUnreadableReport(t *testing.T) {
 	if _, err := readASpecReport([]byte("Exception in thread main"), domain.OFTFailure); err == nil {
 		t.Fatal("expected an error for output that is no ASpec report")
@@ -82,7 +81,7 @@ func TestReadASpecReportKeepsTheReportOutOfTheError(t *testing.T) {
 		"another root":     `<ghp_FakeSecret></ghp_FakeSecret>`,
 		"invalid revision": `<specdocument><specobjects doctype="req"><specobject><id>a</id><version>ghp_FakeSecret</version></specobject></specobjects></specdocument>`,
 	} {
-		_, err := readASpecReport([]byte(output), false)
+		_, err := readASpecReport([]byte(output), domain.OFTFailure)
 
 		if err == nil || !strings.HasPrefix(err.Error(), "read OFT trace: ") || strings.Contains(err.Error(), "ghp_") {
 			t.Errorf("%s: expected an error without report content, got %v", name, err)
