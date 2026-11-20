@@ -27,50 +27,50 @@ func NewAdapter() Adapter {
 	return Adapter{}
 }
 
-// Trace runs OpenFastTrace on the Target Project and reads its ASpec report. Exit code 0 is valid tracing, exit code 1 is tracing with defects, and a cancellation or any other result is an error. It keeps the ASpec report and the diagnostics within the limits of runBounded.
-func (Adapter) Trace(ctx context.Context, targetProject global.TargetProject) (domain.OFTValidation, error) {
+// Trace runs OpenFastTrace on the Target Project and reads its ASpec report into an OFT Trace. Exit code 0 is the OFT
+// Result success, exit code 1 is failure, and a cancellation or any other result is an error. It keeps the ASpec report
+// and the diagnostics within the limits of runBounded.
+func (Adapter) Trace(ctx context.Context, targetProject global.TargetProject) (domain.OFTTrace, error) {
 	// [impl -> req~oft-requirements-detection~1]
-	// [impl -> req~target-project-directory~1]
-	// [impl -> req~target-project-read-only~1]
 	root, err := filesystem.ResolveDirectory(targetProject)
 	if err != nil {
-		return domain.OFTValidation{}, err
+		return domain.OFTTrace{}, err
 	}
 	jar, err := locateJar(ctx)
 	if err != nil {
-		return domain.OFTValidation{}, err
+		return domain.OFTTrace{}, err
 	}
 	output, stderr, err := runBounded(ctx, maximumReportSize, "java", "-jar", jar, "trace", "--output-format", "aspec", root)
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		return domain.OFTValidation{}, ctxErr
+		return domain.OFTTrace{}, ctxErr
 	}
-	traceSucceeded, err := traceResult(err)
+	result, err := traceResult(err)
 	if err != nil {
-		return domain.OFTValidation{}, withDiagnosis(err, stderr, root)
+		return domain.OFTTrace{}, withDiagnosis(err, stderr, root)
 	}
-	validation, err := readASpecReport(output, traceSucceeded)
+	trace, err := readASpecReport(output, result)
 	if err != nil {
-		return domain.OFTValidation{}, withDiagnosis(err, stderr, root)
+		return domain.OFTTrace{}, withDiagnosis(err, stderr, root)
 	}
-	return validation, nil
+	return trace, nil
 }
 
-// traceResult maps the result of the OpenFastTrace run: exit code 0 is valid tracing, exit code 1 is tracing with
-// defects, and every other result is a tool failure. Exit code 1 also needs a readable ASpec report.
-func traceResult(runError error) (bool, error) {
+// traceResult maps the result of the OpenFastTrace run to the OFT Result: exit code 0 is success, exit code 1 is
+// failure, and every other result is a tool failure. Exit code 1 also needs a readable ASpec report.
+func traceResult(runError error) (domain.OFTResult, error) {
 	if runError == nil {
-		return true, nil
+		return domain.OFTSuccess, nil
 	}
 	var exitError *exec.ExitError
 	if !errors.As(runError, &exitError) {
-		return false, fmt.Errorf("run OpenFastTrace: %w", runError)
+		return "", fmt.Errorf("run OpenFastTrace: %w", runError)
 	}
 	switch exitError.ExitCode() {
 	case exitTracingDefects:
-		return false, nil
+		return domain.OFTFailure, nil
 	case exitCommandLineFail:
-		return false, fmt.Errorf("run OpenFastTrace: command-line error (exit code %d)", exitCommandLineFail)
+		return "", fmt.Errorf("run OpenFastTrace: command-line error (exit code %d)", exitCommandLineFail)
 	default:
-		return false, fmt.Errorf("run OpenFastTrace: unexpected exit code %d", exitError.ExitCode())
+		return "", fmt.Errorf("run OpenFastTrace: unexpected exit code %d", exitError.ExitCode())
 	}
 }
