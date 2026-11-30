@@ -28,7 +28,7 @@ The first matching kind applies. The file is relative to the Target Project. For
 
 `dsn~oft-tracing-validator~1`
 
-The OFT Tracing Validator delegates tracing to [OpenFastTrace](https://github.com/itsallcode/openfasttrace) and decides the result in the domain. The service `OFTTracingValidator` calls the port `OFTTracer`, and the adapter `internal/oftvalidation/adapter/openfasttrace` implements it.
+The OFT Tracing Validator delegates tracing and its verdict to [OpenFastTrace](https://github.com/itsallcode/openfasttrace). The service `OFTTracingValidator` calls the port `OFTTracer`, and the adapter `internal/oftvalidation/adapter/openfasttrace` implements it.
 
 Covers:
 
@@ -42,11 +42,9 @@ The adapter runs OpenFastTrace on the directory that the Target Project Path poi
 java -jar <OpenFastTrace JAR> trace --output-format aspec <target project>
 ```
 
-It reads the ASpec report into an OFT Trace: the OFT Specification Items with their OFT Coverage, and the result of OFT from the exit code: `0` for `success` and `1` for `failure`, which means OFT finds a tracing defect.
+OpenFastTrace exits with `1` both for tracing defects and for its own errors. The adapter tells them apart by the ASpec report: exit code `1` with a complete report means tracing defects, and exit code `1` without one is an error. Exit code `0` means valid tracing, and any other exit code is an error. The domain class `OFTTrace` translates the verdict into the OFT Validation.
 
-The domain class `OFTTrace` derives the OFT Validation from the OFT Specification Items with the rules of the [OFT Trace scenarios](../requirements/scenarios/oft-validation/domain/oft_trace.feature). The service compares that result with the result of OFT and returns the error `E-CAF-9` when they differ.
-
-Rationale: CAF owns the tracing rules, and OpenFastTrace checks them on every run. A difference shows a gap between the CAF rules and the OpenFastTrace version, which the CAF maintainers fix.
+Rationale: OpenFastTrace knows all its tracing rules, such as item status and forwarding, so CAF doesn't repeat them.
 
 ## OpenFastTrace JAR
 
