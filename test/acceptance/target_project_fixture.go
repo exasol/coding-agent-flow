@@ -29,6 +29,13 @@ func TargetProject(t *testing.T, files []File) codingagentflow.TargetProject {
 func WriteFiles(t *testing.T, files []File) string {
 	t.Helper()
 	directory := t.TempDir()
+	WriteFilesTo(t, directory, files)
+	return directory
+}
+
+// WriteFilesTo writes the files to the directory, such as a change to a file of a Target Project.
+func WriteFilesTo(t *testing.T, directory string, files []File) {
+	t.Helper()
 	for _, file := range files {
 		path := filepath.Join(directory, filepath.FromSlash(file.Path))
 		if !strings.HasPrefix(path, filepath.Clean(directory)+string(filepath.Separator)) {
@@ -41,7 +48,6 @@ func WriteFiles(t *testing.T, files []File) string {
 			t.Fatal(err)
 		}
 	}
-	return directory
 }
 
 // ExpectUnchanged reports an error if the Target Project has added, modified, or deleted files compared with the
