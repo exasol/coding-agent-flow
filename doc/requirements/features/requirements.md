@@ -52,6 +52,20 @@ Needs: dsn, scn, impl, utest
 
 Rationale: The default check is fast and independent of the network, and the caller adds External Links when needed.
 
+## Git Attributes Validation
+
+`req~git-attributes-validation~1`
+
+CAF reports each file that the current branch changes, including uncommitted changes, and that has the git attribute `linguist-generated`.
+
+Covers:
+
+- `feat~code-validation~1`
+
+Needs: dsn, scn, impl, utest
+
+Rationale: The agent fixes the source of a generated file instead of the file, so the generating tool doesn't have to reject the change later.
+
 ## Validation Selection
 
 `req~validation-selection~1`

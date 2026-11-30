@@ -15,4 +15,8 @@ Shared CAF terms are defined in the [Coding Agent Flow Domain Glossary](../gloss
 | Broken Link Status | The status of a Broken Link, such as `File not found`, `Cannot find fragment`, or `Rejected status code: 404 Not Found`. |
 | Link Checker | The use case that checks the Local Links in a Target Project. |
 | External Link Checker | The use case that checks the Local Links and the External Links of a Target Project on request. |
+| Changed File | A file that the current branch changes compared with the default branch, committed or not, or a new file. |
+| Protected Git Attribute | A git attribute that forbids manual changes of a file, such as `linguist-generated`. |
+| Git Attributes Checker | The use case that reports each Changed File with a Protected Git Attribute. |
+| GitAttributesValidation response | The immutable result of the Git Attributes Checker. `valid` is true when no Changed File has a Protected Git Attribute. `files` lists the Changed Files with a Protected Git Attribute. |
 | LinkValidation response | The immutable result of the Link Checker and the External Link Checker. `valid` is true when all Links resolve. `brokenLinks` lists each Broken Link with source, line, target, and status. |
