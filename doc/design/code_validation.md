@@ -44,3 +44,27 @@ Covers:
 |---|---|---|
 | Local Links | `NewLinkChecker()` | `--offline` |
 | Local and External Links | `NewLinkChecker(WithExternalLinks())` | `--accept 200..=299,429 --timeout 10 --max-retries 2` |
+
+## Git Attributes Checker
+
+`dsn~git-attributes-checker~1`
+
+The Git Attributes Checker delegates finding the changed files and reading their git attributes to git. The service `GitAttributesChecker` calls the port `ChangedFileFinder`, and the adapter `internal/codevalidation/adapter/git` implements it.
+
+Covers:
+
+- `req~git-attributes-validation~1`
+
+Needs: impl, utest
+
+The adapter runs git in the Target Project:
+
+1. The default branch is `origin/HEAD`, else the local branch `main`, else `master`. Without any of them, CAF returns `E-CAF-14`.
+2. `git diff --name-only --relative <merge base>` lists the files that the current branch changes since it left the default branch, committed or not, and `git ls-files --others --exclude-standard` adds the new files.
+3. `git check-attr` reads the protected git attributes of these files from the `.gitattributes` files of the working tree.
+
+The paths are relative to the Target Project Path, so a Target Project below the repository root gets only its own files. Outside a git work tree, CAF returns `E-CAF-13`, and for a failed git command `E-CAF-15`.
+
+Each git command runs with `core.fsmonitor=false` and without external diff tools, because the configuration of the Target Project could otherwise make git run programs.
+
+Rationale: `origin/HEAD` names the default branch of the repository where it is known, and `main` and `master` cover a local repository without a remote.

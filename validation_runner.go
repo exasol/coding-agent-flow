@@ -1,6 +1,7 @@
 package codingagentflow
 
 import (
+	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/gitattributeschecker"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/ofttracingvalidator"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/yamlconfig"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/application/service"
@@ -26,7 +27,12 @@ const (
 // ValidationRunner runs the Validations that a Target Project selects in .caf.yaml.
 type ValidationRunner = service.ValidationRunner
 
-// NewValidationRunner creates a ValidationRunner that reads .caf.yaml in the Target Project root and runs the oft-tracing-validator Validation with the OFT Tracing Validator.
+// NewValidationRunner creates a ValidationRunner that reads .caf.yaml in the Target Project root and runs the selected
+// Validations: oft-tracing-validator with the OFT Tracing Validator, and git-attributes-checker with the Git
+// Attributes Checker.
 func NewValidationRunner() (ValidationRunner, error) {
-	return service.NewValidationRunner(yamlconfig.NewReader(), ofttracingvalidator.NewValidator(NewOFTTracingValidator()))
+	return service.NewValidationRunner(yamlconfig.NewReader(),
+		ofttracingvalidator.NewValidator(NewOFTTracingValidator()),
+		gitattributeschecker.NewValidator(NewGitAttributesChecker()),
+	)
 }
