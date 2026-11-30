@@ -1,28 +1,32 @@
 # CAF Requirements
 
-## OFT Requirements Detection
-
-`req~oft-requirements-detection~1`
-
-CAF uses OFT to recognize OFT Requirements in a Target Project.
-
-Needs: scn, impl, utest
-
-Rationale: CAF uses a consistent input set for OFT validation.
-
 ## OFT Tracing Validation
 
-`req~oft-tracing-validation~1`
+`req~oft-tracing-validation~2`
 
-CAF validates OFT Specification Items in the Target Project and returns an `OFTValidation` response. `valid` reports the validation result. `oftSpecificationItemIDs` maps each OFT Artifact Type to its OFT Specification Item IDs. CAF returns an error when it can't trace the Target Project, resolves a symbolic link as Target Project path, and leaves the Target Project unchanged.
+CAF validates the OFT Specification Items in the Target Project and returns the OFT Validation response `{"valid":true}` when their tracing is valid, and `{"valid":false}` otherwise.
 
 Covers:
 
 - `feat~oft-validation~1`
 
-Needs: scn, impl, utest
+Needs: dsn, scn, impl, utest
 
 Rationale: CAF reports traceability results before implementation begins.
+
+## OFT Tracing Error
+
+`req~oft-tracing-error~1`
+
+CAF returns an error instead of an OFT Validation response when it can't trace the Target Project.
+
+Covers:
+
+- `feat~oft-validation~1`
+
+Needs: scn, impl
+
+Rationale: The caller tells a failed check from invalid tracing, so a broken check never passes as valid tracing.
 
 ## Link Validation
 

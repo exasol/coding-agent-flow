@@ -33,7 +33,8 @@ func uncoveredFeature(t *testing.T, result domain.OFTResult) domain.OFTTrace {
 	}, result)
 }
 
-// [utest -> req~oft-tracing-validation~1]
+// [utest -> req~oft-tracing-validation~2]
+// [utest -> dsn~oft-tracing-validator~1]
 // A difference between the domain result and the OFT Result is a tool failure with an error code.
 func TestOFTTracingValidatorReportsADifferenceFromTheOFTResult(t *testing.T) {
 	for name, trace := range map[string]domain.OFTTrace{

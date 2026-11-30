@@ -72,14 +72,12 @@ func (trace OFTTrace) Result() OFTResult {
 //   - each covered OFT Specification Item needs the OFT Artifact Type of the covering one,
 //   - each needed OFT Artifact Type has a covering OFT Specification Item.
 func (trace OFTTrace) Validation() OFTValidation {
-	// [impl -> req~oft-tracing-validation~1]
-	ids := make([]OFTSpecificationItemID, 0, len(trace.items))
+	// [impl -> req~oft-tracing-validation~2]
 	byID := make(map[OFTSpecificationItemID][]OFTSpecificationItem, len(trace.items))
 	for _, item := range trace.items {
-		ids = append(ids, item.id)
 		byID[item.id] = append(byID[item.id], item)
 	}
-	return NewOFTValidation(trace.uniqueIDs(byID) && trace.wantedLinks(byID) && trace.coveredNeeds(), ids)
+	return NewOFTValidation(trace.uniqueIDs(byID) && trace.wantedLinks(byID) && trace.coveredNeeds())
 }
 
 func (trace OFTTrace) uniqueIDs(byID map[OFTSpecificationItemID][]OFTSpecificationItem) bool {

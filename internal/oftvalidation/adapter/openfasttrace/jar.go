@@ -31,6 +31,7 @@ const versionTimeout = 30 * time.Second
 // locateJar returns the JAR from OPENFASTTRACE_JAR if set and of the supported version, else from the local Maven
 // repository, where Maven downloads it on first use.
 func locateJar(ctx context.Context) (string, error) {
+	// [impl -> dsn~openfasttrace-jar~1]
 	if configured := os.Getenv(jarEnvironmentVariable); configured != "" {
 		if _, err := os.Stat(configured); err != nil {
 			return "", fmt.Errorf("inspect OpenFastTrace JAR from %s: %w", jarEnvironmentVariable, err)

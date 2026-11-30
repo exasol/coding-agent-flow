@@ -50,16 +50,3 @@ func (id OFTSpecificationItemID) Type() OFTArtifactType {
 func (id OFTSpecificationItemID) String() string {
 	return string(id.artifactType) + oftSpecificationItemIDSeparator + id.name + oftSpecificationItemIDSeparator + strconv.Itoa(id.revision)
 }
-
-func (id OFTSpecificationItemID) MarshalText() ([]byte, error) {
-	return []byte(id.String()), nil
-}
-
-func (id *OFTSpecificationItemID) UnmarshalText(text []byte) error {
-	parsed, err := ParseOFTSpecificationItemID(string(text))
-	if err != nil {
-		return err
-	}
-	*id = parsed
-	return nil
-}
