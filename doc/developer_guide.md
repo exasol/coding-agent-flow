@@ -119,34 +119,6 @@ Run the acceptance tests with `go test ./test/acceptance/...`. CI runs every acc
 | `oftvalidation.File(path, template, parameters...)` | Creates a Target Project file from a template filled with `fmt.Sprintf` |
 | `oftvalidation.Validate(t, files, then)` | Runs the OFT Tracing Validator on a Target Project with the files |
 
-### Example
-
-The acceptance test of the use case OFT Tracing Validator is `test/acceptance/oft-validation/oft-tracing-validation/oft-tracing-validator/oft_tracing_validator_test.go`:
-
-```go
-package ofttracingvalidator
-
-func featureFile(featureID string) acceptance.File {
-	return oftvalidation.File("features.md", featureTemplate, featureID)
-}
-
-func requirementFile(requirementID, featureID string) acceptance.File {
-	return oftvalidation.File("requirements.md", requirementTemplate, requirementID, featureID)
-}
-
-// [at -> scn~oft-tracing-validator_valid~2]
-func TestOFTTracingValidator_valid(t *testing.T) {
-	oftvalidation.Validate(t,
-		[]acceptance.File{
-			featureFile("feat~valid-fixture-feature~1"),
-			requirementFile("req~valid-fixture-requirement~1", "feat~valid-fixture-feature~1"),
-		},
-		expectResponse(`{"valid":true}`),
-	)
-	// one Validate call per row of an Examples table
-}
-```
-
 ### Adding an Acceptance Test
 
 1. Add the scenario with its `@id` to the `scenarios.feature` of the use case in `doc/requirements/scenarios/`.
