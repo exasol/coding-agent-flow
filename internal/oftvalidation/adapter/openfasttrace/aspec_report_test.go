@@ -17,7 +17,7 @@ func parseID(t *testing.T, text string) domain.OFTSpecificationItemID {
 	return id
 }
 
-// [utest -> req~oft-requirements-detection~1]
+// [utest -> dsn~oft-tracing-validator~1]
 func TestReadASpecReportReturnsTheOFTSpecificationItemsWithTheirCoverage(t *testing.T) {
 	report := []byte(`<specdocument>
   <specobjects doctype="req">

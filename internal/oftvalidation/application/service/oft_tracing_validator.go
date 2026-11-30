@@ -22,7 +22,8 @@ func NewOFTTracingValidator(tracer port.OFTTracer) OFTTracingValidator {
 // Validate traces the Target Project with OFT and derives the OFT Validation in the domain. The domain result matches
 // the OFT Result, so the domain rules and OFT agree on each Target Project.
 func (validator OFTTracingValidator) Validate(ctx context.Context, targetProject global.TargetProject) (domain.OFTValidation, error) {
-	// [impl -> req~oft-tracing-validation~1]
+	// [impl -> req~oft-tracing-validation~2]
+	// [impl -> dsn~oft-tracing-validator~1]
 	trace, err := validator.tracer.Trace(ctx, targetProject)
 	if err != nil {
 		return domain.OFTValidation{}, err

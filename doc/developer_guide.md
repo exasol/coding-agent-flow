@@ -121,44 +121,29 @@ Run the acceptance tests with `go test ./test/acceptance/...`. CI runs every acc
 
 ### Example
 
-The acceptance test of the use case OFT Requirements Detector is `test/acceptance/oft-validation/oft-requirements-detection/oft-requirements-detector/oft_requirements_detector_test.go`:
+The acceptance test of the use case OFT Tracing Validator is `test/acceptance/oft-validation/oft-tracing-validation/oft-tracing-validator/oft_tracing_validator_test.go`:
 
 ```go
-package oftrequirementsdetector
+package ofttracingvalidator
 
-const requirementTemplate = `
-OFT Requirement document
-========================
-
-%s
-`
-
-func requirementFiles(path, requirementID string) []acceptance.File {
-	return []acceptance.File{oftvalidation.File(path, requirementTemplate, requirementID)}
+func featureFile(featureID string) acceptance.File {
+	return oftvalidation.File("features.md", featureTemplate, featureID)
 }
 
-func expectRequirementFound(requirementID string, found bool) func(codingagentflow.OFTValidation) error {
-	return func(response codingagentflow.OFTValidation) error {
-		id, err := codingagentflow.ParseOFTSpecificationItemID(requirementID)
-		if err != nil {
-			return err
-		}
-		return acceptance.Expect(requirementID+" found", found, response.Contains(id))
-	}
+func requirementFile(requirementID, featureID string) acceptance.File {
+	return oftvalidation.File("requirements.md", requirementTemplate, requirementID, featureID)
 }
 
-// [at -> scn~oft-requirements-detector~1]
-func TestOFTRequirementsDetector(t *testing.T) {
+// [at -> scn~oft-tracing-validator_valid~2]
+func TestOFTTracingValidator_valid(t *testing.T) {
 	oftvalidation.Validate(t,
-		requirementFiles("doc/requirements/requirements.rst", "req~valid-doc-requirements-rst~1"),
-		expectRequirementFound("req~valid-doc-requirements-rst~1", true),
+		[]acceptance.File{
+			featureFile("feat~valid-fixture-feature~1"),
+			requirementFile("req~valid-fixture-requirement~1", "feat~valid-fixture-feature~1"),
+		},
+		expectResponse(`{"valid":true}`),
 	)
-
-	oftvalidation.Validate(t,
-		requirementFiles("requirements.txt", "req~invalid-root-text~1"),
-		expectRequirementFound("req~invalid-root-text~1", false),
-	)
-	// one Validate call per row of the Examples table
+	// one Validate call per row of an Examples table
 }
 ```
 

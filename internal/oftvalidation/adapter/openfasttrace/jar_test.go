@@ -10,6 +10,17 @@ import (
 	"testing"
 )
 
+// [utest -> dsn~openfasttrace-jar~1]
+func TestLocateJarReportsAMissingConfiguredJar(t *testing.T) {
+	t.Setenv(jarEnvironmentVariable, filepath.Join(t.TempDir(), "openfasttrace.jar"))
+
+	_, err := locateJar(context.Background())
+
+	if err == nil || !strings.Contains(err.Error(), jarEnvironmentVariable) {
+		t.Fatalf("expected an error naming %s for a missing JAR, got %v", jarEnvironmentVariable, err)
+	}
+}
+
 // The download error keeps the first maximumDiagnosticsSize bytes of the Maven output.
 func TestLocateJarKeepsTheFirstMavenOutput(t *testing.T) {
 	directory := t.TempDir()
@@ -60,6 +71,8 @@ func TestLocateJarAcceptsAConfiguredJarOfTheSupportedVersion(t *testing.T) {
 }
 
 // A configured JAR of another OpenFastTrace version is refused.
+//
+// [utest -> dsn~openfasttrace-jar~1]
 func TestLocateJarRefusesAConfiguredJarOfAnotherVersion(t *testing.T) {
 	configuredJar(t, "OpenFastTrace 4.10.0", 0)
 
@@ -73,6 +86,8 @@ func TestLocateJarRefusesAConfiguredJarOfAnotherVersion(t *testing.T) {
 }
 
 // A configured JAR that reports no OpenFastTrace version or fails is refused.
+//
+// [utest -> dsn~openfasttrace-jar~1]
 func TestLocateJarRefusesAnUnrelatedConfiguredJar(t *testing.T) {
 	for name, test := range map[string]struct {
 		output   string

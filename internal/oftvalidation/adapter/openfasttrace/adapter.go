@@ -31,7 +31,8 @@ func NewAdapter() Adapter {
 // Result success, exit code 1 is failure, and a cancellation or any other result is an error. It keeps the ASpec report
 // and the diagnostics within the limits of runBounded.
 func (Adapter) Trace(ctx context.Context, targetProject global.TargetProject) (domain.OFTTrace, error) {
-	// [impl -> req~oft-requirements-detection~1]
+<<<<<<< HEAD
+	// [impl -> req~oft-tracing-error~1]
 	root, err := filesystem.ResolveDirectory(targetProject)
 	if err != nil {
 		return domain.OFTTrace{}, err
