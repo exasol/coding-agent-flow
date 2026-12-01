@@ -25,6 +25,7 @@ func fakeBinary(t *testing.T, output string, exitCode int) string {
 	return binary
 }
 
+// [utest -> dsn~lychee-binary~1]
 func TestLocateBinaryAcceptsTheSupportedVersion(t *testing.T) {
 	expected := fakeBinary(t, "lychee "+lycheeVersion, 0)
 
@@ -35,6 +36,7 @@ func TestLocateBinaryAcceptsTheSupportedVersion(t *testing.T) {
 	}
 }
 
+// [utest -> dsn~lychee-binary~1]
 func TestLocateBinaryRefusesOtherVersionsAndUnexpectedOutput(t *testing.T) {
 	for name, test := range map[string]struct {
 		output   string
@@ -106,6 +108,7 @@ func checksumOf(content []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// [utest -> dsn~lychee-binary~1]
 func TestInstallBinaryWritesTheExecutableFromTheArchive(t *testing.T) {
 	archive := releaseArchiveWith(t, "lychee-x86_64-unknown-linux-musl/lychee", "binary")
 	binary := filepath.Join(t.TempDir(), "cache", "lychee")
@@ -122,6 +125,7 @@ func TestInstallBinaryWritesTheExecutableFromTheArchive(t *testing.T) {
 	}
 }
 
+// [utest -> dsn~lychee-binary~1]
 func TestInstallBinaryRefusesAnArchiveWithAnotherChecksum(t *testing.T) {
 	archive := releaseArchiveWith(t, "lychee", "binary")
 	binary := filepath.Join(t.TempDir(), "lychee")

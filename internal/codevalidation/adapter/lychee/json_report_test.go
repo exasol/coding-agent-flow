@@ -76,3 +76,19 @@ func TestReadJSONReportRefusesUntrustworthyReports(t *testing.T) {
 		}
 	}
 }
+
+// [utest -> dsn~lychee-json-report~1]
+func TestReadJSONReportReportsAnUnreadableInputAsError(t *testing.T) {
+	for status, want := range map[string]string{
+		"Error reading input '.': Cannot read input content from file './doc/a.md'": "cannot read the Target Project file doc/a.md",
+		"Error reading input '.': unknown problem":                                  "cannot read a Target Project file",
+	} {
+		output := `{"errors": 1, "error_map": {".": [{"url": "error:", "status": {"text": "` + status + `"}}]}, "timeout_map": {}}`
+
+		_, err := readJSONReport([]byte(output), "/project", true)
+
+		if err == nil || !strings.Contains(err.Error(), "E-CAF-2") || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: expected E-CAF-2 with %q, got %v", status, want, err)
+		}
+	}
+}

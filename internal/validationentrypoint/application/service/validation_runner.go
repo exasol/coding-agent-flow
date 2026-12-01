@@ -35,6 +35,7 @@ var errorCodePattern = regexp.MustCompile(`^[EWF]-[A-Z]+-[0-9]+`)
 
 // failureMessage names the error code of the first ExaError in the error chain, or returns failedValidationMessage.
 func failureMessage(err error) string {
+	// [impl -> req~target-project-error-messages~1]
 	var exaError *exaerror.ExaError
 	if errors.As(err, &exaError) {
 		if code := errorCodePattern.FindString(exaError.Error()); code != "" {

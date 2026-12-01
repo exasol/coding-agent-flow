@@ -32,6 +32,7 @@ func TestRunBoundedReturnsSmallOutput(t *testing.T) {
 	}
 }
 
+// [utest -> dsn~openfasttrace-command~1]
 func TestRunBoundedStopsTheCommandForTooMuchOutput(t *testing.T) {
 	started := time.Now()
 
@@ -45,6 +46,7 @@ func TestRunBoundedStopsTheCommandForTooMuchOutput(t *testing.T) {
 	}
 }
 
+// [utest -> dsn~openfasttrace-command~1]
 func TestRunBoundedKeepsTheFirstDiagnostics(t *testing.T) {
 	_, stderr, err := runBounded(context.Background(), 1000, "sh", "-c", "head -c 200000 /dev/zero | tr '\\\\0' x >&2")
 

@@ -8,6 +8,7 @@ import (
 )
 
 // [utest -> req~oft-requirements-detection~1]
+// [utest -> dsn~openfasttrace-aspec-report~1]
 func TestReadASpecReportReturnsTheOFTSpecificationItemIDsPerArtifactType(t *testing.T) {
 	report := []byte(`<specdocument>
   <specobjects doctype="feat"><specobject><id>oft-validation</id><version>1</version></specobject></specobjects>
@@ -42,6 +43,7 @@ func TestReadASpecReportReportsAnUnreadableReport(t *testing.T) {
 	}
 }
 
+// [utest -> dsn~openfasttrace-aspec-report~1]
 func TestReadASpecReportRefusesAnotherRootElement(t *testing.T) {
 	for _, output := range []string{
 		`<html><body>OpenFastTrace</body></html>`,
@@ -58,5 +60,22 @@ func TestReadASpecReportReadsAnEmptyASpecDocument(t *testing.T) {
 
 	if err != nil || !validation.Valid() {
 		t.Fatalf("expected a valid empty result, got %+v, %v", validation, err)
+	}
+}
+
+// [utest -> req~target-project-error-messages~1]
+// [utest -> dsn~openfasttrace-aspec-report~1]
+func TestReadASpecReportKeepsTheReportOutOfTheError(t *testing.T) {
+	for name, output := range map[string]string{
+		"invalid ID":       `<specdocument><specobjects doctype="req"><specobject><id>ghp_Fake~Secret</id><version>1</version></specobject></specobjects></specdocument>`,
+		"invalid XML":      "<specdocument>\n<ghp_FakeSecret></other></specdocument>",
+		"another root":     `<ghp_FakeSecret></ghp_FakeSecret>`,
+		"invalid revision": `<specdocument><specobjects doctype="req"><specobject><id>a</id><version>ghp_FakeSecret</version></specobject></specobjects></specdocument>`,
+	} {
+		_, err := readASpecReport([]byte(output), false)
+
+		if err == nil || !strings.HasPrefix(err.Error(), "read OFT trace: ") || strings.Contains(err.Error(), "ghp_") {
+			t.Errorf("%s: expected an error without report content, got %v", name, err)
+		}
 	}
 }
