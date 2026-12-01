@@ -77,7 +77,6 @@ func trace(t *testing.T, ctx context.Context) (domain.OFTValidation, error) {
 	return NewAdapter().Trace(ctx, global.NewTargetProject(t.TempDir()))
 }
 
-// [utest -> dsn~openfasttrace-command~1]
 func TestTraceMapsTheOFTExitCodes(t *testing.T) {
 	for exitCode, valid := range map[int]bool{0: true, 1: false} {
 		fakeJava(t, validReport, exitCode)
@@ -90,7 +89,6 @@ func TestTraceMapsTheOFTExitCodes(t *testing.T) {
 	}
 }
 
-// [utest -> dsn~openfasttrace-command~1]
 func TestTraceReportsACommandLineErrorAndUnexpectedExitCodes(t *testing.T) {
 	for exitCode, want := range map[int]string{2: "command-line error", 3: "unexpected exit code 3", 127: "unexpected exit code 127"} {
 		fakeJava(t, validReport, exitCode)
@@ -103,7 +101,6 @@ func TestTraceReportsACommandLineErrorAndUnexpectedExitCodes(t *testing.T) {
 	}
 }
 
-// [utest -> dsn~openfasttrace-command~1]
 func TestTraceReturnsTheCancellation(t *testing.T) {
 	fakeJavaScript(t, "exec sleep 30")
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
@@ -132,7 +129,6 @@ func TestTraceRefusesUnexpectedOutputWithExitCodeZero(t *testing.T) {
 }
 
 // Exit code 1 without a readable ASpec report is a tool failure, not tracing with defects.
-// [utest -> dsn~openfasttrace-command~1]
 func TestTraceRefusesExitCodeOneWithoutReport(t *testing.T) {
 	fakeJavaScript(t, "echo 'Error: Invalid or corrupt jarfile' >&2\nexit 1")
 

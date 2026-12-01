@@ -5,6 +5,7 @@ import (
 	"testing"
 )
 
+// [utest -> req~target-project-error-messages~1]
 // [utest -> dsn~openfasttrace-diagnosis~1]
 func TestDiagnosisNamesTheFileTheLineAndTheKindOfProblem(t *testing.T) {
 	root := filepath.FromSlash("/project")

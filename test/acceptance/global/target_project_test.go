@@ -150,6 +150,25 @@ func TestTargetProject_unreadableFile(t *testing.T) {
 	}
 }
 
+// [at -> scn~global-target-project_problem-location~1]
+func TestTargetProject_problemLocation(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads every file")
+	}
+	for name, operation := range operations {
+		targetProject := acceptance.TargetProject(t, operation.files)
+		if err := os.Chmod(filepath.Join(targetProject.Path(), filepath.FromSlash(operation.unreadable)), 0o000); err != nil {
+			t.Fatal(err)
+		}
+
+		_, err := operation.run(t.Context(), targetProject)
+
+		if err == nil || !strings.Contains(err.Error(), operation.unreadable) {
+			t.Errorf("%s: expected an error that names %s, got %v", name, operation.unreadable, err)
+		}
+	}
+}
+
 // [at -> scn~global-target-project_read-only~1]
 func TestTargetProject_readOnly(t *testing.T) {
 	for name, operation := range operations {

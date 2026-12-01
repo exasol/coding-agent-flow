@@ -31,6 +31,15 @@ Feature: Target Project
     When the caller runs each CAF Operation for the target project path
     Then each CAF Operation returns an error
 
+  @id:scn~global-target-project_problem-location~1
+  # Covers: req~target-project-error-messages~1
+  # Needs: at
+  Scenario: Name the unreadable file in the error
+    Given a target project path containing valid content for each CAF Operation
+    And one of its files is unreadable
+    When the caller runs each CAF Operation for the target project path
+    Then each CAF Operation returns an error that names the unreadable file
+
   @id:scn~global-target-project_read-only~1
   # Covers: req~target-project-read-only~1
   # Needs: at

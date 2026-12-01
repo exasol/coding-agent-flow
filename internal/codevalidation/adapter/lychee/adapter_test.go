@@ -53,6 +53,7 @@ func TestArgumentsCheckExternalLinksWithRateLimitedURLsAsValid(t *testing.T) {
 	}
 }
 
+// [utest -> req~target-project-read-only~1]
 func TestWriteConfigurationDisablesTheCacheOutsideTheTargetProject(t *testing.T) {
 	configuration, err := writeConfiguration()
 	if err != nil {
@@ -192,7 +193,6 @@ func TestFindBrokenLinksRunsLycheeInTheDirectoryBehindASymbolicLink(t *testing.T
 const fakeSecret = "ghp_FakeSecret0123456789"
 
 // [utest -> req~target-project-error-messages~1]
-// [utest -> dsn~lychee-json-report~1]
 func TestFindBrokenLinksKeepsTargetProjectContentOutOfTheError(t *testing.T) {
 	unreadable := `{"errors": 1, "error_map": {".": [{"url": "error:", "status": {"text": "Error reading input '.': Cannot read input content from file './doc/a.md'", "details": "Permission denied: ` + fakeSecret + `"}}]}, "timeout_map": {}}`
 	for name, test := range map[string]struct {

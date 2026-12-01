@@ -26,7 +26,6 @@ type aspecReport struct {
 // its errors name only the kind of problem and the line.
 func readASpecReport(output []byte, valid bool) (domain.OFTValidation, error) {
 	// [impl -> req~target-project-error-messages~1]
-	// [impl -> dsn~openfasttrace-aspec-report~1]
 	var report aspecReport
 	if err := xml.Unmarshal(output, &report); err != nil {
 		return domain.OFTValidation{}, reportError(err)

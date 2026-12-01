@@ -59,7 +59,6 @@ func configuredJar(t *testing.T, helpOutput string, exitCode int) string {
 	return jar
 }
 
-// [utest -> dsn~openfasttrace-jar~1]
 func TestLocateJarAcceptsAConfiguredJarOfTheSupportedVersion(t *testing.T) {
 	expected := configuredJar(t, "OpenFastTrace "+openFastTraceVersion, 0)
 
@@ -71,7 +70,6 @@ func TestLocateJarAcceptsAConfiguredJarOfTheSupportedVersion(t *testing.T) {
 }
 
 // Regression: a configured JAR of another OpenFastTrace version is refused.
-// [utest -> dsn~openfasttrace-jar~1]
 func TestLocateJarRefusesAConfiguredJarOfAnotherVersion(t *testing.T) {
 	configuredJar(t, "OpenFastTrace 4.10.0", 0)
 
@@ -162,7 +160,6 @@ func recordedCalls(t *testing.T, calls string) string {
 }
 
 // Regression: when the JAR is missing, Maven downloads it into the repository that CAF passes explicitly.
-// [utest -> dsn~openfasttrace-jar~1]
 func TestLocateJarInRepositoryDownloadsIntoTheGivenRepository(t *testing.T) {
 	repository := t.TempDir()
 	calls := fakeMaven(t, true, 0)
@@ -229,7 +226,6 @@ func TestLocateJarUsesTheMavenRepositoryInTheHomeDirectory(t *testing.T) {
 
 // Regression: Maven runs in an empty directory outside the current working directory, so a Target Project's
 // .mvn/maven.config, .mvn/extensions.xml, or pom.xml can't change the download command or load build extensions.
-// [utest -> dsn~openfasttrace-jar~1]
 func TestLocateJarInRepositoryRunsMavenOutsideTheWorkingDirectory(t *testing.T) {
 	project := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(project, ".mvn"), 0o755); err != nil {

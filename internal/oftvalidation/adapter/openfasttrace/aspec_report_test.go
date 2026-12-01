@@ -8,7 +8,6 @@ import (
 )
 
 // [utest -> req~oft-requirements-detection~1]
-// [utest -> dsn~openfasttrace-aspec-report~1]
 func TestReadASpecReportReturnsTheOFTSpecificationItemIDsPerArtifactType(t *testing.T) {
 	report := []byte(`<specdocument>
   <specobjects doctype="feat"><specobject><id>oft-validation</id><version>1</version></specobject></specobjects>
@@ -43,7 +42,6 @@ func TestReadASpecReportReportsAnUnreadableReport(t *testing.T) {
 	}
 }
 
-// [utest -> dsn~openfasttrace-aspec-report~1]
 func TestReadASpecReportRefusesAnotherRootElement(t *testing.T) {
 	for _, output := range []string{
 		`<html><body>OpenFastTrace</body></html>`,
@@ -64,7 +62,6 @@ func TestReadASpecReportReadsAnEmptyASpecDocument(t *testing.T) {
 }
 
 // [utest -> req~target-project-error-messages~1]
-// [utest -> dsn~openfasttrace-aspec-report~1]
 func TestReadASpecReportKeepsTheReportOutOfTheError(t *testing.T) {
 	for name, output := range map[string]string{
 		"invalid ID":       `<specdocument><specobjects doctype="req"><specobject><id>ghp_Fake~Secret</id><version>1</version></specobject></specobjects></specdocument>`,

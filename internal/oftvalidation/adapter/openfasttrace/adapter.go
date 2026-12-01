@@ -58,7 +58,6 @@ func (Adapter) Trace(ctx context.Context, targetProject global.TargetProject) (d
 // traceResult maps the result of the OpenFastTrace run: exit code 0 is valid tracing, exit code 1 is tracing with
 // defects, and every other result is a tool failure. Exit code 1 also needs a readable ASpec report.
 func traceResult(runError error) (bool, error) {
-	// [impl -> dsn~openfasttrace-command~1]
 	if runError == nil {
 		return true, nil
 	}

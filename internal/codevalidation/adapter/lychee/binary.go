@@ -58,7 +58,6 @@ const maximumDiagnosticLength = 200
 
 // locateBinary returns the lychee binary and verifies that it reports the supported version.
 func locateBinary(ctx context.Context) (string, error) {
-	// [impl -> dsn~lychee-binary~1]
 	binary, err := findBinary(ctx)
 	if err != nil {
 		return "", err
@@ -157,7 +156,6 @@ func download(ctx context.Context, archiveURL, checksum, binary string) error {
 }
 
 func installBinary(archive []byte, checksum, binary string) error {
-	// [impl -> dsn~lychee-binary~1]
 	if sum := sha256.Sum256(archive); hex.EncodeToString(sum[:]) != checksum {
 		return fmt.Errorf("lychee archive has checksum %x, want %s", sum, checksum)
 	}

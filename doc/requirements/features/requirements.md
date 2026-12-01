@@ -6,7 +6,7 @@
 
 CAF uses OFT to recognize OFT Requirements in a Target Project.
 
-Needs: dsn, scn, impl, utest
+Needs: scn, impl, utest
 
 Rationale: CAF uses a consistent input set for OFT validation.
 
@@ -20,7 +20,7 @@ Covers:
 
 - `feat~oft-validation~1`
 
-Needs: dsn, scn, impl
+Needs: scn, impl
 
 Rationale: CAF reports traceability results before implementation begins.
 
@@ -84,7 +84,7 @@ Rationale: Coding agents and users act on one clear result for all selected vali
 
 `req~target-project-path~1`
 
-CAF works on the directory the Target Project Path points to, and returns an error when the path is missing, no directory, or holds a file CAF can't read.
+CAF works on the directory that the Target Project Path points to, and returns an error when the path is missing, no directory, or holds a file that CAF fails to read.
 
 Covers:
 
@@ -92,7 +92,7 @@ Covers:
 
 Needs: dsn, scn, impl, utest
 
-Rationale: Tools can read a missing path or a symbolic link as an empty project, or skip an unreadable file, so a guardrail would pass silently.
+Rationale: A guardrail that reads a missing path as an empty project or skips an unreadable file passes silently.
 
 ## Target Project Read-only
 
@@ -104,7 +104,7 @@ Covers:
 
 - `feat~target-project~1`
 
-Needs: scn, impl
+Needs: scn, impl, utest
 
 Rationale: A coding agent runs CAF at any time without side effects.
 
@@ -112,7 +112,7 @@ Rationale: A coding agent runs CAF at any time without side effects.
 
 `req~target-project-error-messages~1`
 
-CAF error messages and tool-failure results name the file, the line, and the kind of a problem in the Target Project, and hold no content of its files and no raw tool output, in every public form: the error text, the JSON response, the accessors, and the printed value.
+CAF error messages and tool-failure results consist of CAF text and the file, the line, and the kind of a problem in the Target Project, in every public form: the error text, the JSON response, the accessors, and the printed value.
 
 Covers:
 

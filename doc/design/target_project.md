@@ -4,7 +4,7 @@
 
 `dsn~filesystem-directory~1`
 
-The package `internal/global/filesystem` gives the adapters of all domains the Target Project directory. `ResolveDirectory` resolves symbolic links in the Target Project Path, requires a directory, and returns its absolute path. The adapters pass this path to the tools.
+`ResolveDirectory` in `internal/global/filesystem` resolves the symbolic links of the Target Project Path and returns the absolute path of the directory. Adapters pass this path to the tools. For an empty or missing path, an unreadable path, or a path to a file, it returns `E-CAF-13` with the path and the kind of problem.
 
 Covers:
 
@@ -12,15 +12,6 @@ Covers:
 
 Needs: impl, utest
 
-Rationale: OpenFastTrace reads a missing path or a symbolic link as an empty project and reports valid tracing, so the adapters pass it the resolved directory.
+Rationale: OpenFastTrace reads a missing path or a symbolic link as an empty project.
 
-`ResolveDirectory` returns `E-CAF-13` with the Target Project Path and the kind of problem:
-
-| Target Project Path | Problem |
-|---|---|
-| empty | is empty |
-| missing | is missing |
-| unreadable, such as a path below a regular file | is unreadable |
-| a regular file, or a symbolic link to one | is no directory |
-
-`internal/global` holds domain classes and stays free of file access. The architecture test allows `internal/global/filesystem` in adapters only.
+`internal/global` holds the domain classes, and `internal/global/filesystem` holds the file access. The architecture test allows `internal/global/filesystem` in adapters only.
