@@ -72,19 +72,21 @@ func runCodex(ctx context.Context, stdin io.Reader, stdout io.Writer, stderr io.
 		return exitSuccess
 	}
 
+	event := domain.NewStopEvent(global.NewTargetProject(input.WorkingDirectory), input.ContinuationActive)
 	targetProject, err := findTargetProject(input.WorkingDirectory)
 	if err != nil {
 		if errors.Is(err, errProjectNotConfigured) {
-			return writeCodexDecision(domain.NewTurnDecision(domain.NewValidationReport(nil), "", input.ContinuationActive), stdout, stderr)
+			return writeCodexDecision(domain.NewTurnDecision(event, domain.NewValidationReport(nil), nil), stdout, stderr)
 		}
 		fmt.Fprintln(stderr, err)
-		decision := domain.NewTurnDecision(domain.ValidationReport{}, targetProjectErrorCode, input.ContinuationActive)
+		decision := domain.NewFailedTurnDecision(event, targetProjectErrorCode)
 		return writeCodexDecision(decision, stdout, stderr)
 	}
-	decision, err := validator.Validate(ctx, domain.NewStopEvent(targetProject, input.ContinuationActive))
+	event = domain.NewStopEvent(targetProject, input.ContinuationActive)
+	decision, err := validator.Validate(ctx, event)
 	if err != nil {
 		fmt.Fprintln(stderr, "CAF could not validate the agent turn")
-		decision = domain.NewTurnDecision(domain.ValidationReport{}, agentTurnValidationErrorCode, input.ContinuationActive)
+		decision = domain.NewFailedTurnDecision(event, agentTurnValidationErrorCode)
 	}
 	return writeCodexDecision(decision, stdout, stderr)
 }

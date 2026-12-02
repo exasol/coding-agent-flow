@@ -122,27 +122,27 @@ func TestRunCodexMapsTurnDecisionAndDiscoveredTargetProject(t *testing.T) {
 		t.Fatal(err)
 	}
 	finding := report(domain.Finding)
-	turnValidator := &fakeAgentTurnValidator{decision: domain.NewTurnDecision(finding, "", false)}
+	turnValidator := &fakeAgentTurnValidator{decision: decision(finding, false)}
 
 	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput(nested, false), root, &fakeValidationRunner{}, turnValidator)
 
 	if exit != exitSuccess || stderr != "" || turnValidator.event.TargetProject().Path() != root {
 		t.Fatalf("got exit %d, target %q, stderr %q", exit, turnValidator.event.TargetProject().Path(), stderr)
 	}
-	assertJSON(t, `{"decision":"block","reason":"check CODE: message"}`, stdout)
+	assertJSON(t, `{"decision":"block","reason":"CAF validation reports problems:\n- check: finding CODE"}`, stdout)
 }
 
 func TestRunCodexLetsAgentStopAfterContinuationAndShowsRemainingProblems(t *testing.T) {
 	root := projectWithConfiguration(t)
 	finding := report(domain.Finding)
-	turnValidator := &fakeAgentTurnValidator{decision: domain.NewTurnDecision(finding, "", true)}
+	turnValidator := &fakeAgentTurnValidator{decision: decision(finding, true)}
 
 	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput(root, true), root, &fakeValidationRunner{}, turnValidator)
 
 	if exit != exitSuccess || stderr != "" {
 		t.Fatalf("got exit %d, stderr %q", exit, stderr)
 	}
-	assertJSON(t, `{"systemMessage":"check CODE: message"}`, stdout)
+	assertJSON(t, `{"systemMessage":"CAF validation reports problems:\n- check: finding CODE"}`, stdout)
 }
 
 func TestRunCodexLetsAgentStopForInvalidInput(t *testing.T) {
@@ -183,12 +183,12 @@ func TestRunCodexReportsTurnValidationError(t *testing.T) {
 	if exit != exitSuccess || !strings.Contains(stderr, "could not validate") {
 		t.Fatalf("got exit %d, stderr %q", exit, stderr)
 	}
-	assertJSON(t, `{"decision":"block","reason":"E-CAF-19: CAF could not run the selected validations."}`, stdout)
+	assertJSON(t, `{"decision":"block","reason":"CAF could not run the validations: E-CAF-19."}`, stdout)
 }
 
 func TestRunCodexReturnsToolFailureWhenResponseCannotBeWritten(t *testing.T) {
 	root := projectWithConfiguration(t)
-	turnValidator := &fakeAgentTurnValidator{decision: domain.NewTurnDecision(report(domain.Pass), "", false)}
+	turnValidator := &fakeAgentTurnValidator{decision: decision(report(domain.Pass), false)}
 	stderr := &bytes.Buffer{}
 	exit := Run(context.Background(), []string{"validate", "--agent", "codex"}, strings.NewReader(codexInput(root, false)), failingWriter{}, stderr,
 		func() (string, error) { return root, nil }, &fakeValidationRunner{}, turnValidator)
@@ -204,6 +204,11 @@ func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("write fa
 
 func report(status domain.ValidationStatus) domain.ValidationReport {
 	return domain.NewValidationReport([]domain.ValidationResult{domain.NewValidationResult("check", status, "CODE", "message")})
+}
+
+func decision(report domain.ValidationReport, continuationActive bool) domain.TurnDecision {
+	event := domain.NewStopEvent(global.NewTargetProject("project"), continuationActive)
+	return domain.NewTurnDecision(event, report, []string{"check"})
 }
 
 func run(t *testing.T, args []string, input, workingDirectory string, runner validationRunner, turnValidator agentTurnValidator) (int, string, string) {
