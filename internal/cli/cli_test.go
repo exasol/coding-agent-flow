@@ -61,6 +61,7 @@ func TestRunCIWritesReportAndMapsOverallStatusToExitCode(t *testing.T) {
 	}
 }
 
+// [utest -> req~target-project-discovery~1]
 func TestRunCIDiscoversNearestConfigurationFromNestedDirectory(t *testing.T) {
 	outer := projectWithConfiguration(t)
 	inner := filepath.Join(outer, "project")
