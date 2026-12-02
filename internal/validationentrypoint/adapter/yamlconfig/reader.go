@@ -16,6 +16,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/exasol/coding-agent-flow/internal/global"
+	"github.com/exasol/coding-agent-flow/internal/global/filesystem"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/application/port"
 )
 
@@ -45,7 +46,13 @@ func NewReader() Reader {
 // ValidationSelection reads the selected Validation Names from .caf.yaml in the Target Project root.
 func (Reader) ValidationSelection(_ context.Context, targetProject global.TargetProject) ([]string, error) {
 	// [impl -> req~validation-selection~1]
-	path := filepath.Join(targetProject.Path(), FileName)
+	// [impl -> req~target-project-directory~1]
+	// [impl -> req~target-project-read-only~1]
+	root, err := filesystem.ResolveDirectory(targetProject)
+	if err != nil {
+		return nil, err
+	}
+	path := filepath.Join(root, FileName)
 	content, err := read(path)
 	if err != nil {
 		return nil, err
@@ -155,6 +162,8 @@ var parserLine = regexp.MustCompile(`^(?:yaml: )?line (\d+):`)
 // schemaError describes a YAML decoding error by its kind and line only. The public message contains no content of
 // .caf.yaml, because parser messages quote keys and values, and a value can be a credential.
 func schemaError(err error) error {
+	// [impl -> req~target-project-problem-location~1]
+	// [impl -> req~target-project-content-privacy~1]
 	if errors.Is(err, io.EOF) {
 		return errors.New("the file is empty")
 	}

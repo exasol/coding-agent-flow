@@ -102,7 +102,7 @@ func TestRunReportsUnknownValidationsAndValidationErrorsAsToolFailures(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"unknown: tool_failure " + UnknownValidationCode, "failing: tool_failure " + FailedValidationCode, "passing: pass CODE"}
+	want := []string{"unknown-validation-1: tool_failure " + UnknownValidationCode, "failing: tool_failure " + FailedValidationCode, "passing: pass CODE"}
 	if !reflect.DeepEqual(summary(report), want) {
 		t.Fatalf("got %v, want %v", summary(report), want)
 	}
@@ -110,6 +110,7 @@ func TestRunReportsUnknownValidationsAndValidationErrorsAsToolFailures(t *testin
 
 // A validator error can hold file paths, tool output, and credentials, so the DiagnosticsSink receives it, and no public
 // form of the report contains it: not the JSON response, not the accessors, and not generic formatting.
+// [utest -> req~target-project-content-privacy~1]
 func TestRunKeepsValidatorErrorsOutOfThePublicReport(t *testing.T) {
 	const secret = "ghp_FakeSecret0123456789"
 	cause := errors.New("broken at /home/user/project/.env with token " + secret)

@@ -118,3 +118,11 @@ func verifyVersion(ctx context.Context, jar string) error {
 	}
 	return nil
 }
+
+// withDiagnostics adds the output of a JAR or Maven command to err. These commands don't read the Target Project.
+func withDiagnostics(err error, output string) error {
+	if message := strings.TrimSpace(output); message != "" {
+		return fmt.Errorf("%w: %s", err, message)
+	}
+	return err
+}

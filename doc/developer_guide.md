@@ -72,12 +72,12 @@ Each domain has its own folder under `internal/`, for example `internal/oftvalid
 |---|---|---|---|
 | Domain | `domain/` | Domain classes and their rules | `OFTValidation`, `OFTSpecificationItemID` |
 | Port | `application/port/` | Interfaces that the use cases call | `OFTTracer` |
-| Service | `application/service/` | One service per use case | `OFTTracingValidator` |
+| Service | `application/service/` | One service per endpoint; several use cases can share it | `OFTTracingValidator` |
 | Adapter | `adapter/<technology>/` | Implementations of the ports | `adapter/openfasttrace/`: `OFTTracer` with OpenFastTrace |
 
 Domain classes that all domains share go to `internal/global/`.
 
-The root package `codingagentflow` is the public API, with one file per domain, for example `oft_validation.go`. Each constructor passes the adapters to the service of its use case:
+The root package `codingagentflow` is the public API, with one file per domain, for example `oft_validation.go`. Each constructor passes the adapters to its service:
 
 ```go
 func NewOFTTracingValidator() OFTTracingValidator {
