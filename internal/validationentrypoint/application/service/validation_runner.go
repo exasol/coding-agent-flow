@@ -1,5 +1,4 @@
-// Package service holds application services. Each service exposes an endpoint
-// and can support several use cases.
+// Package service holds one application service per use case.
 package service
 
 import (
