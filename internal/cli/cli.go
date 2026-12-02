@@ -15,9 +15,10 @@ import (
 )
 
 const (
-	exitSuccess     = 0
-	exitFinding     = 1
-	exitToolFailure = 2
+	exitSuccess                  = 0
+	exitFinding                  = 1
+	exitToolFailure              = 2
+	agentTurnValidationErrorCode = "E-CAF-19"
 )
 
 type validationRunner interface {
@@ -77,13 +78,13 @@ func runCodex(ctx context.Context, stdin io.Reader, stdout io.Writer, stderr io.
 			return writeCodexDecision(domain.NewTurnDecision(domain.NewValidationReport(nil), "", input.ContinuationActive), stdout, stderr)
 		}
 		fmt.Fprintln(stderr, err)
-		decision := domain.NewTurnDecision(domain.ValidationReport{}, "E-CAF-13", input.ContinuationActive)
+		decision := domain.NewTurnDecision(domain.ValidationReport{}, targetProjectErrorCode, input.ContinuationActive)
 		return writeCodexDecision(decision, stdout, stderr)
 	}
 	decision, err := validator.Validate(ctx, domain.NewStopEvent(targetProject, input.ContinuationActive))
 	if err != nil {
 		fmt.Fprintln(stderr, "CAF could not validate the agent turn")
-		decision = domain.NewTurnDecision(domain.ValidationReport{}, "E-CAF-15", input.ContinuationActive)
+		decision = domain.NewTurnDecision(domain.ValidationReport{}, agentTurnValidationErrorCode, input.ContinuationActive)
 	}
 	return writeCodexDecision(decision, stdout, stderr)
 }

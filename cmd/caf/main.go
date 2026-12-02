@@ -20,6 +20,8 @@ func main() {
 		fmt.Fprintln(os.Stderr, "CAF could not create the Validation Runner")
 		os.Exit(2)
 	}
-	turnValidator := service.NewAgentTurnValidator(runner)
+	turnValidator := service.NewAgentTurnValidator(runner).WithErrorReporter(func(err error) {
+		fmt.Fprintln(os.Stderr, err)
+	})
 	os.Exit(cli.Run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr, os.Getwd, runner, turnValidator))
 }
