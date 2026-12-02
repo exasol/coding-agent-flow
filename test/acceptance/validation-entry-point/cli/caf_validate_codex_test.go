@@ -45,10 +45,33 @@ func TestCAFValidateCodexMapsValidationToStopResponse(t *testing.T) {
 func TestCAFValidateCodexLetsAgentStopForInvalidEvent(t *testing.T) {
 	exitCode, stdout, stderr := runCAF(t, t.TempDir(), `{`, "validate", "--agent", "codex")
 
-	if exitCode != 0 || !strings.Contains(stderr, "E-CAF-14") {
+	if exitCode != 0 || !strings.Contains(stderr, "E-CAF-17") {
 		t.Fatalf("got exit %d and stderr %q", exitCode, stderr)
 	}
-	assertJSONContains(t, "invalid event", `{"systemMessage":"E-CAF-14"}`, stdout)
+	assertJSONContains(t, "invalid event", `{"systemMessage":"E-CAF-17"}`, stdout)
+}
+
+// [itest -> dsn~stop-hook-call~1]
+func TestCAFValidateCodexReportsInvalidConfiguration(t *testing.T) {
+	root := acceptance.WriteFiles(t, []acceptance.File{{
+		Path:    ".caf.yaml",
+		Content: "version: invalid\nvalidators: [oft-tracing-validator]\n",
+	}})
+	input, err := json.Marshal(map[string]any{
+		"hook_event_name":  "Stop",
+		"cwd":              root,
+		"stop_hook_active": false,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	exitCode, stdout, stderr := runCAF(t, root, string(input), "validate", "--agent", "codex")
+
+	if exitCode != 0 || !strings.Contains(stderr, "E-CAF-6") {
+		t.Fatalf("got exit %d and stderr %q", exitCode, stderr)
+	}
+	assertJSONContains(t, "invalid configuration", `{"decision":"block","reason":"E-CAF-6"}`, stdout)
 }
 
 // [itest -> dsn~stop-hook-call~1]

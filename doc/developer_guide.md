@@ -12,7 +12,7 @@ Without an agent option, the command is intended for CI. It prints a JSON report
 
 ## Project Configuration Discovery
 
-CAF searches from the invocation working directory toward the filesystem root for `.caf.yaml`. The nearest file defines the project root and validation policy:
+CAF resolves working-directory symbolic links and searches from the resolved directory toward the filesystem root for `.caf.yaml`. The nearest file defines the project root and validation policy:
 
 ```yaml
 version: 1
@@ -30,7 +30,7 @@ The initial agent integration supports Codex:
 caf validate --agent codex
 ```
 
-The Codex `Stop` hook supplies one JSON object through standard input. CAF uses the payload's `cwd` for project discovery and writes only Codex response JSON to standard output. A pass produces `{}`. A finding or tool failure produces a `decision: block` response so Codex continues working. If no `.caf.yaml` is found, CAF is not applicable and produces `{}`. If `stop_hook_active` is already true, CAF returns a `systemMessage` and lets the turn stop to prevent an uncontrolled continuation loop. Invalid Stop input also returns a safe `systemMessage` and lets the turn stop because CAF cannot determine whether a continuation is already active.
+The Codex `Stop` hook supplies one JSON object through standard input. CAF uses the payload's `cwd` for project discovery and writes only Codex response JSON to standard output. A pass produces `{}`. A finding or tool failure produces a `decision: block` response so Codex continues working. If no `.caf.yaml` is found, CAF is not applicable and produces `{}`. If `stop_hook_active` is already true, CAF returns a `systemMessage` and lets the turn stop to prevent an uncontrolled continuation loop. Invalid Stop input also returns a safe `systemMessage` and lets the turn stop because CAF cannot determine whether a continuation is already active. A configuration failure writes its safe, actionable diagnostics to standard error while the Codex response contains only the error code.
 
 Hook installation is outside this command's scope. See the [Codex Hooks documentation](https://learn.chatgpt.com/docs/hooks) for the current provider protocol.
 

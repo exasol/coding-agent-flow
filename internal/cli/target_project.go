@@ -12,13 +12,19 @@ import (
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/yamlconfig"
 )
 
+const targetProjectErrorCode = "E-CAF-16"
+
 var errProjectNotConfigured = errors.New("no .caf.yaml found from the working directory to the filesystem root")
 
 // findTargetProject searches upward from start for the nearest .caf.yaml. The
 // ConfigurationReader validates the discovered file itself.
 func findTargetProject(start string) (global.TargetProject, error) {
 	// [impl -> dsn~validation-command~1]
-	directory, err := filepath.Abs(start)
+	absolute, err := filepath.Abs(start)
+	if err != nil {
+		return global.TargetProject{}, targetProjectError(err)
+	}
+	directory, err := filepath.EvalSymlinks(absolute)
 	if err != nil {
 		return global.TargetProject{}, targetProjectError(err)
 	}
@@ -47,7 +53,7 @@ func findTargetProject(start string) (global.TargetProject, error) {
 }
 
 func targetProjectError(cause error) error {
-	return exaerror.New("E-CAF-13").
+	return exaerror.New(targetProjectErrorCode).
 		Message("CAF could not find the Target Project: {{cause|uq}}.").
 		Parameter("cause", cause).
 		Mitigation("Run CAF inside a Target Project that contains .caf.yaml.")

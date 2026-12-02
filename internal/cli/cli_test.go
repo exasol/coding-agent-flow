@@ -84,7 +84,7 @@ func TestRunCIReportsConfigurationAndDiscoveryErrorsOnStandardError(t *testing.T
 		runner *fakeValidationRunner
 		code   string
 	}{
-		"missing configuration": {t.TempDir(), &fakeValidationRunner{}, "E-CAF-13"},
+		"missing configuration": {t.TempDir(), &fakeValidationRunner{}, targetProjectErrorCode},
 		"invalid configuration": {projectWithConfiguration(t), &fakeValidationRunner{err: exaerror.New("E-CAF-6").Message("Invalid configuration.")}, "E-CAF-6"},
 	} {
 		exit, stdout, stderr := run(t, []string{"validate"}, "", test.root, test.runner, &fakeAgentTurnValidator{})
@@ -92,6 +92,25 @@ func TestRunCIReportsConfigurationAndDiscoveryErrorsOnStandardError(t *testing.T
 		if exit != exitToolFailure || stdout != "" || !strings.Contains(stderr, test.code) {
 			t.Errorf("%s: got exit %d, stdout %q, stderr %q", name, exit, stdout, stderr)
 		}
+	}
+}
+
+func TestRunCIDiscoversConfigurationFromSymlinkedDirectory(t *testing.T) {
+	root := projectWithConfiguration(t)
+	nested := filepath.Join(root, "nested")
+	if err := os.Mkdir(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "checkout")
+	if err := os.Symlink(nested, link); err != nil {
+		t.Skipf("create directory symlink: %v", err)
+	}
+	runner := &fakeValidationRunner{report: report(domain.Pass)}
+
+	exit, _, stderr := run(t, []string{"validate"}, "", link, runner, &fakeAgentTurnValidator{})
+
+	if exit != exitSuccess || stderr != "" || runner.target != root {
+		t.Fatalf("got exit %d, target %q, stderr %q", exit, runner.target, stderr)
 	}
 }
 
@@ -129,10 +148,10 @@ func TestRunCodexLetsAgentStopAfterContinuationAndShowsRemainingProblems(t *test
 func TestRunCodexLetsAgentStopForInvalidInput(t *testing.T) {
 	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, `{`, t.TempDir(), &fakeValidationRunner{}, &fakeAgentTurnValidator{})
 
-	if exit != exitSuccess || !strings.Contains(stderr, "E-CAF-14") {
+	if exit != exitSuccess || !strings.Contains(stderr, "E-CAF-17") {
 		t.Fatalf("got exit %d, stderr %q", exit, stderr)
 	}
-	assertJSON(t, `{"systemMessage":"E-CAF-14: CAF could not read a valid Stop event."}`, stdout)
+	assertJSON(t, `{"systemMessage":"E-CAF-17: CAF could not read a valid Stop event."}`, stdout)
 }
 
 func TestRunCodexLetsAgentStopWhenProjectIsNotConfigured(t *testing.T) {
@@ -153,6 +172,18 @@ func TestRunRejectsUnknownAgent(t *testing.T) {
 	if exit != exitToolFailure || stdout != "" || !strings.Contains(stderr, "expected codex") {
 		t.Fatalf("got exit %d, stdout %q, stderr %q", exit, stdout, stderr)
 	}
+}
+
+func TestRunCodexReportsTurnValidationError(t *testing.T) {
+	root := projectWithConfiguration(t)
+	turnValidator := &fakeAgentTurnValidator{err: errors.New("validation interrupted")}
+
+	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput(root, false), root, &fakeValidationRunner{}, turnValidator)
+
+	if exit != exitSuccess || !strings.Contains(stderr, "could not validate") {
+		t.Fatalf("got exit %d, stderr %q", exit, stderr)
+	}
+	assertJSON(t, `{"decision":"block","reason":"E-CAF-19: CAF could not run the selected validations."}`, stdout)
 }
 
 func TestRunCodexReturnsToolFailureWhenResponseCannotBeWritten(t *testing.T) {

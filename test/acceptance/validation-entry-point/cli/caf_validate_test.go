@@ -75,7 +75,7 @@ func TestCAFValidateReportsSelectedValidations(t *testing.T) {
 func TestCAFValidateReportsMissingConfiguration(t *testing.T) {
 	exitCode, stdout, stderr := runCAF(t, t.TempDir(), "", "validate")
 
-	if exitCode != 2 || stdout != "" || !strings.Contains(stderr, "E-CAF-13") {
+	if exitCode != 2 || stdout != "" || !strings.Contains(stderr, "E-CAF-16") {
 		t.Fatalf("got exit %d, stdout %q, stderr %q", exitCode, stdout, stderr)
 	}
 }
