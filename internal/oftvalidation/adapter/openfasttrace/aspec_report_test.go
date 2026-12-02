@@ -61,7 +61,7 @@ func TestReadASpecReportReadsAnEmptyASpecDocument(t *testing.T) {
 	}
 }
 
-// [utest -> req~target-project-content-out-of-errors~1]
+// [utest -> req~target-project-content-privacy~1]
 func TestReadASpecReportKeepsTheReportOutOfTheError(t *testing.T) {
 	for name, output := range map[string]string{
 		"invalid ID":       `<specdocument><specobjects doctype="req"><specobject><id>ghp_Fake~Secret</id><version>1</version></specobject></specobjects></specdocument>`,

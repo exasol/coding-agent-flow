@@ -25,7 +25,7 @@ type aspecReport struct {
 // readASpecReport reads the specification item IDs from an aspec report. The report quotes Target Project content, so
 // its errors name only the kind of problem and the line.
 func readASpecReport(output []byte, valid bool) (domain.OFTValidation, error) {
-	// [impl -> req~target-project-content-out-of-errors~1]
+	// [impl -> req~target-project-content-privacy~1]
 	var report aspecReport
 	if err := xml.Unmarshal(output, &report); err != nil {
 		return domain.OFTValidation{}, reportError(err)

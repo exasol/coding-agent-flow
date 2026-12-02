@@ -153,7 +153,7 @@ func TestTraceStopsATooLargeReport(t *testing.T) {
 // fakeSecret is Target Project content that the error messages keep out.
 const fakeSecret = "ghp_FakeSecret0123456789"
 
-// [utest -> req~target-project-content-out-of-errors~1]
+// [utest -> req~target-project-content-privacy~1]
 // [utest -> dsn~openfasttrace-diagnosis~1]
 func TestTraceKeepsTargetProjectContentOutOfTheError(t *testing.T) {
 	root := t.TempDir()

@@ -56,7 +56,7 @@ func TestValidationSelectionRefusesInvalidConfigurations(t *testing.T) {
 // The error describes an invalid configuration by kind and line, so a credential in .caf.yaml stays out of CLI and hook
 // output.
 // [utest -> req~target-project-problem-location~1]
-// [utest -> req~target-project-content-out-of-errors~1]
+// [utest -> req~target-project-content-privacy~1]
 func TestValidationSelectionKeepsConfigurationContentOutOfTheError(t *testing.T) {
 	const secret = "ghp_FakeSecret0123456789"
 	for name, test := range map[string]struct{ content, message string }{

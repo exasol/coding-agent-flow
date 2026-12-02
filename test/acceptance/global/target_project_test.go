@@ -184,8 +184,8 @@ func TestTargetProject_readOnly(t *testing.T) {
 	}
 }
 
-// [at -> scn~global-target-project_content-out-of-errors~1]
-func TestTargetProject_contentOutOfErrors(t *testing.T) {
+// [at -> scn~global-target-project_content-privacy~1]
+func TestTargetProject_contentPrivacy(t *testing.T) {
 	for name, operation := range operations {
 		if operation.invalidFiles == nil {
 			continue

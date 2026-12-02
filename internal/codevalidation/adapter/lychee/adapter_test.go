@@ -192,7 +192,7 @@ func TestFindBrokenLinksRunsLycheeInTheDirectoryBehindASymbolicLink(t *testing.T
 // fakeSecret is Target Project content that the error messages keep out.
 const fakeSecret = "ghp_FakeSecret0123456789"
 
-// [utest -> req~target-project-content-out-of-errors~1]
+// [utest -> req~target-project-content-privacy~1]
 func TestFindBrokenLinksKeepsTargetProjectContentOutOfTheError(t *testing.T) {
 	unreadable := `{"errors": 1, "error_map": {".": [{"url": "error:", "status": {"text": "Error reading input '.': Cannot read input content from file './doc/a.md'", "details": "Permission denied: ` + fakeSecret + `"}}]}, "timeout_map": {}}`
 	for name, test := range map[string]struct {

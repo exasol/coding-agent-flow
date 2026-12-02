@@ -29,7 +29,7 @@ var problemLocations = []*regexp.Regexp{
 // diagnostics quote Target Project content, so err gets no other part of them.
 func withDiagnosis(err error, stderr, root string) error {
 	// [impl -> req~target-project-problem-location~1]
-	// [impl -> req~target-project-content-out-of-errors~1]
+	// [impl -> req~target-project-content-privacy~1]
 	// [impl -> dsn~openfasttrace-diagnosis~1]
 	if problem := diagnosis(stderr, root); problem != "" {
 		return fmt.Errorf("%w: %s", err, problem)

@@ -124,7 +124,7 @@ func arguments(root, configuration string, scope domain.LinkScope) []string {
 // runError reports a failed lychee run with the error. The output of lychee quotes Target Project content, so the
 // message leaves it out.
 func runError(err error) error {
-	// [impl -> req~target-project-content-out-of-errors~1]
+	// [impl -> req~target-project-content-privacy~1]
 	return exaerror.New("E-CAF-2").
 		Message("Failed to check links with lychee: {{error|uq}}.").
 		Parameter("error", err).

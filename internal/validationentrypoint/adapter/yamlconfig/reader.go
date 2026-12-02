@@ -163,7 +163,7 @@ var parserLine = regexp.MustCompile(`^(?:yaml: )?line (\d+):`)
 // .caf.yaml, because parser messages quote keys and values, and a value can be a credential.
 func schemaError(err error) error {
 	// [impl -> req~target-project-problem-location~1]
-	// [impl -> req~target-project-content-out-of-errors~1]
+	// [impl -> req~target-project-content-privacy~1]
 	if errors.Is(err, io.EOF) {
 		return errors.New("the file is empty")
 	}

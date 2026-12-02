@@ -48,8 +48,8 @@ Feature: Target Project
     When the caller runs each CAF Operation for the target project path
     Then the target project is unchanged
 
-  @id:scn~global-target-project_content-out-of-errors~1
-  # Covers: req~target-project-content-out-of-errors~1
+  @id:scn~global-target-project_content-privacy~1
+  # Covers: req~target-project-content-privacy~1
   # Needs: at
   Scenario: Keep target project content out of error messages and tool-failure results
     Given a target project path containing invalid content with the secret `ghp_FakeSecret0123456789` for each CAF Operation

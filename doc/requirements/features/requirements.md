@@ -150,11 +150,11 @@ Needs: dsn, scn, impl, utest
 
 Rationale: With the file and the line, a coding agent finds the problem at once.
 
-## Target Project Content Out of Errors
+## Target Project Content Privacy
 
-`req~target-project-content-out-of-errors~1`
+`req~target-project-content-privacy~1`
 
-CAF error messages and tool-failure results contain only CAF text, Target Project paths, line numbers, and kinds of problems, in every public form: the error text, the JSON response, the accessors, and the printed value.
+CAF error messages and tool-failure results hold no content of Target Project files and no output of a tool that reads the Target Project, in every public form: the error text, the JSON response, the accessors, and the printed value.
 
 Covers:
 
