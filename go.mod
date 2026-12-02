@@ -9,7 +9,7 @@ require (
 	gopkg.in/yaml.v3 v3.0.1
 )
 
-// Test-only indirect dependencies.
+// Test-only dependencies of archunit.
 require (
 	github.com/fatih/color v1.17.0 // indirect
 	// Test-only dependency of gopkg.in/yaml.v3.
