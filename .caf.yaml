@@ -1,3 +1,3 @@
 version: 1
 validators:
-  - requirements-document
+  - oft-tracing-validator

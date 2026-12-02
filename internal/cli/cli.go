@@ -4,13 +4,14 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 
-	"github.com/exasol/coding-agent-flow/internal/adapter"
-	"github.com/exasol/coding-agent-flow/internal/config"
-	"github.com/exasol/coding-agent-flow/internal/validation"
+	"github.com/exasol/coding-agent-flow/internal/global"
+	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/codex"
+	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/domain"
 )
 
 const (
@@ -19,9 +20,19 @@ const (
 	exitToolFailure = 2
 )
 
-// Run executes CAF using injected streams and working-directory discovery.
-func Run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer, getwd func() (string, error)) int {
-	// [impl~caf-machine-validation~1 -> req~caf-machine-validation~1]
+type validationRunner interface {
+	Run(context.Context, global.TargetProject) (domain.ValidationReport, error)
+}
+
+type agentTurnValidator interface {
+	Validate(context.Context, domain.StopEvent) (domain.TurnDecision, error)
+}
+
+// Run executes CAF using injected use cases, streams, and working-directory discovery.
+func Run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer,
+	getwd func() (string, error), runner validationRunner, turnValidator agentTurnValidator,
+) int {
+	// [impl -> dsn~validation-command~1]
 	if len(args) == 0 || args[0] != "validate" {
 		fmt.Fprintln(stderr, "Usage: caf validate [--agent codex]")
 		return exitToolFailure
@@ -39,87 +50,84 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer, 
 	}
 
 	if *agentName == "" {
-		return runCI(ctx, stdout, stderr, getwd)
+		return runCI(ctx, stdout, stderr, getwd, runner)
 	}
-	agent, err := adapter.ParseAgent(*agentName)
+	if *agentName != "codex" {
+		fmt.Fprintf(stderr, "unsupported agent %q; expected codex\n", *agentName)
+		return exitToolFailure
+	}
+	return runCodex(ctx, stdin, stdout, stderr, turnValidator)
+}
+
+func runCodex(ctx context.Context, stdin io.Reader, stdout io.Writer, stderr io.Writer, validator agentTurnValidator) int {
+	// [impl -> dsn~stop-hook-call~1]
+	input, err := codex.DecodeStop(stdin)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		if encodeErr := codex.EncodeInvalidStop(stdout); encodeErr != nil {
+			fmt.Fprintln(stderr, "CAF could not encode the Codex Stop response")
+			return exitToolFailure
+		}
+		return exitSuccess
+	}
+
+	targetProject, err := findTargetProject(input.WorkingDirectory)
+	if err != nil {
+		if errors.Is(err, errProjectNotConfigured) {
+			return writeCodexDecision(domain.NewTurnDecision(domain.NewValidationReport(nil), "", input.ContinuationActive), stdout, stderr)
+		}
+		fmt.Fprintln(stderr, err)
+		decision := domain.NewTurnDecision(domain.ValidationReport{}, "E-CAF-13", input.ContinuationActive)
+		return writeCodexDecision(decision, stdout, stderr)
+	}
+	decision, err := validator.Validate(ctx, domain.NewStopEvent(targetProject, input.ContinuationActive))
+	if err != nil {
+		fmt.Fprintln(stderr, "CAF could not validate the agent turn")
+		decision = domain.NewTurnDecision(domain.ValidationReport{}, "E-CAF-15", input.ContinuationActive)
+	}
+	return writeCodexDecision(decision, stdout, stderr)
+}
+
+func writeCodexDecision(decision domain.TurnDecision, stdout io.Writer, stderr io.Writer) int {
+	if err := codex.EncodeStop(decision, stdout); err != nil {
+		fmt.Fprintln(stderr, "CAF could not encode the Codex Stop response")
+		return exitToolFailure
+	}
+	return exitSuccess
+}
+
+func runCI(ctx context.Context, stdout io.Writer, stderr io.Writer, getwd func() (string, error), runner validationRunner) int {
+	workingDirectory, err := getwd()
+	if err != nil {
+		fmt.Fprintln(stderr, targetProjectError(err))
+		return exitToolFailure
+	}
+	targetProject, err := findTargetProject(workingDirectory)
+	if err != nil {
+		if errors.Is(err, errProjectNotConfigured) {
+			err = targetProjectError(err)
+		}
+		fmt.Fprintln(stderr, err)
+		return exitToolFailure
+	}
+	report, err := runner.Run(ctx, targetProject)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return exitToolFailure
 	}
-	return runAgent(ctx, agent, stdin, stdout, stderr)
+	return writeCIReport(report, stdout, stderr)
 }
 
-func runAgent(ctx context.Context, agent adapter.Agent, stdin io.Reader, stdout io.Writer, stderr io.Writer) int {
-	invocation, err := adapter.DecodeStop(agent, stdin)
-	if err != nil {
-		return writeAgentToolFailure(agent, invocation.AlreadyContinued, stdout, stderr, "CAF-HOOK-INPUT-INVALID", "CAF could not read the Stop-hook input.")
-	}
-
-	project, err := config.Discover(invocation.WorkingDirectory)
-	if err != nil {
-		return writeAgentReport(agent, validation.NewReport([]validation.Result{{
-			Validator: "configuration",
-			Status:    validation.StatusToolFailure,
-			Code:      "CAF-CONFIGURATION-UNAVAILABLE",
-			Message:   "CAF could not discover a valid project configuration.",
-		}}), invocation.AlreadyContinued, stdout, stderr)
-	}
-
-	report := validation.Run(ctx, project.Root, project.Config.Validators)
-	return writeAgentReport(agent, report, invocation.AlreadyContinued, stdout, stderr)
-}
-
-func writeAgentToolFailure(agent adapter.Agent, alreadyContinued bool, stdout io.Writer, stderr io.Writer, code string, message string) int {
-	report := validation.NewReport([]validation.Result{{
-		Validator: "agent-adapter",
-		Status:    validation.StatusToolFailure,
-		Code:      code,
-		Message:   message,
-	}})
-	return writeAgentReport(agent, report, alreadyContinued, stdout, stderr)
-}
-
-func writeAgentReport(agent adapter.Agent, report validation.Report, alreadyContinued bool, stdout io.Writer, stderr io.Writer) int {
-	decision := validation.Decide(report, alreadyContinued)
-	if err := adapter.EncodeStop(agent, decision, stdout); err != nil {
-		fmt.Fprintln(stderr, "CAF could not encode the agent response")
-		return exitToolFailure
-	}
-	// A valid provider decision must be consumed even when validation found a
-	// problem, so hook mode exits zero after successfully writing protocol JSON.
-	return exitSuccess
-}
-
-func runCI(ctx context.Context, stdout io.Writer, stderr io.Writer, getwd func() (string, error)) int {
-	workingDirectory, err := getwd()
-	if err != nil {
-		return writeCIReport(toolFailureReport("CAF-WORKING-DIRECTORY-UNAVAILABLE", "CAF could not determine the working directory."), stdout, stderr)
-	}
-	project, err := config.Discover(workingDirectory)
-	if err != nil {
-		return writeCIReport(toolFailureReport("CAF-CONFIGURATION-UNAVAILABLE", "CAF could not discover a valid project configuration."), stdout, stderr)
-	}
-	return writeCIReport(validation.Run(ctx, project.Root, project.Config.Validators), stdout, stderr)
-}
-
-func toolFailureReport(code string, message string) validation.Report {
-	return validation.NewReport([]validation.Result{{
-		Validator: "caf",
-		Status:    validation.StatusToolFailure,
-		Code:      code,
-		Message:   message,
-	}})
-}
-
-func writeCIReport(report validation.Report, stdout io.Writer, stderr io.Writer) int {
+func writeCIReport(report domain.ValidationReport, stdout io.Writer, stderr io.Writer) int {
+	// [impl -> dsn~validation-command-output~1]
 	if err := json.NewEncoder(stdout).Encode(report); err != nil {
 		fmt.Fprintln(stderr, "CAF could not encode the CI result")
 		return exitToolFailure
 	}
-	switch report.Status {
-	case validation.StatusPass, validation.StatusNotApplicable:
+	switch report.Status() {
+	case domain.Pass, domain.NotApplicable:
 		return exitSuccess
-	case validation.StatusFinding:
+	case domain.Finding:
 		return exitFinding
 	default:
 		return exitToolFailure

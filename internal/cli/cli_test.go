@@ -4,165 +4,219 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
-	"github.com/exasol/coding-agent-flow/internal/config"
-	"github.com/exasol/coding-agent-flow/internal/validation"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+	exaerror "github.com/exasol/error-reporting-go"
+
+	"github.com/exasol/coding-agent-flow/internal/global"
+	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/domain"
 )
 
-// [itest~caf-machine-validation~1 -> req~caf-machine-validation~1]
-// [itest~caf-agent-adapter~1 -> req~caf-agent-selection~1]
-// [itest~caf-codex-stop-response~1 -> req~caf-codex-stop-response~1]
-// [itest~caf-project-discovery~1 -> req~caf-project-discovery~1]
-// [itest~caf-validation-routing~1 -> req~caf-validation-routing~1]
-func TestRunCodexHookAllowsStopWhenValidationPasses(t *testing.T) {
-	projectRoot := createProject(t, true)
-	input := codexInput(projectRoot, false)
-
-	exitCode, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, input, projectRoot)
-
-	assert.Equal(t, 0, exitCode)
-	assert.JSONEq(t, `{}`, stdout)
-	assert.Empty(t, stderr)
+type fakeValidationRunner struct {
+	report domain.ValidationReport
+	err    error
+	target string
 }
 
-func TestRunCodexHookRequestsContinuationForFinding(t *testing.T) {
-	projectRoot := createProject(t, false)
-	input := codexInput(projectRoot, false)
-
-	exitCode, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, input, projectRoot)
-
-	assert.Equal(t, 0, exitCode)
-	assert.JSONEq(t, `{
-		"decision":"block",
-		"reason":"CAF-REQUIREMENTS-DOCUMENT-MISSING: Add a supported requirements document under doc/requirements."
-	}`, stdout)
-	assert.Empty(t, stderr)
+func (runner *fakeValidationRunner) Run(_ context.Context, target global.TargetProject) (domain.ValidationReport, error) {
+	runner.target = target.Path()
+	return runner.report, runner.err
 }
 
-func TestRunHookAllowsStopAfterPriorContinuation(t *testing.T) {
-	projectRoot := createProject(t, false)
-
-	exitCode, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput(projectRoot, true), projectRoot)
-
-	assert.Equal(t, 0, exitCode)
-	assert.JSONEq(t, `{}`, stdout)
-	assert.Empty(t, stderr)
+type fakeAgentTurnValidator struct {
+	decision domain.TurnDecision
+	err      error
+	event    domain.StopEvent
 }
 
-func TestRunHookConvertsMalformedInputToProviderToolFailure(t *testing.T) {
-	projectRoot := createProject(t, true)
-
-	exitCode, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, `{`, projectRoot)
-
-	assert.Equal(t, 0, exitCode)
-	assert.JSONEq(t, `{
-		"decision":"block",
-		"reason":"CAF-HOOK-INPUT-INVALID: CAF could not read the Stop-hook input."
-	}`, stdout)
-	assert.Empty(t, stderr)
+func (validator *fakeAgentTurnValidator) Validate(_ context.Context, event domain.StopEvent) (domain.TurnDecision, error) {
+	validator.event = event
+	return validator.decision, validator.err
 }
 
-func TestRunHookDoesNotLoopWhenInvalidInputSaysContinuationIsActive(t *testing.T) {
-	projectRoot := createProject(t, true)
-	input := `{"session_id":"session","cwd":"` + projectRoot + `","hook_event_name":"Wrong","turn_id":"turn","stop_hook_active":true}`
+// [utest -> dsn~validation-command~1]
+// [utest -> dsn~validation-command-output~1]
+func TestRunCIWritesReportAndMapsOverallStatusToExitCode(t *testing.T) {
+	for name, test := range map[string]struct {
+		status domain.ValidationStatus
+		exit   int
+	}{
+		"pass":           {domain.Pass, exitSuccess},
+		"not applicable": {domain.NotApplicable, exitSuccess},
+		"finding":        {domain.Finding, exitFinding},
+		"tool failure":   {domain.ToolFailure, exitToolFailure},
+	} {
+		root := projectWithConfiguration(t)
+		runner := &fakeValidationRunner{report: report(test.status)}
 
-	exitCode, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, input, projectRoot)
+		exit, stdout, stderr := run(t, []string{"validate"}, "", root, runner, &fakeAgentTurnValidator{})
 
-	assert.Equal(t, 0, exitCode)
-	assert.JSONEq(t, `{}`, stdout)
-	assert.Empty(t, stderr)
+		if exit != test.exit || stderr != "" || !strings.Contains(stdout, `"status":"`+string(test.status)+`"`) {
+			t.Errorf("%s: got exit %d, stdout %q, stderr %q", name, exit, stdout, stderr)
+		}
+	}
 }
 
-func TestRunCIUsesProcessExitStatusForFinding(t *testing.T) {
-	projectRoot := createProject(t, false)
+func TestRunCIDiscoversNearestConfigurationFromNestedDirectory(t *testing.T) {
+	outer := projectWithConfiguration(t)
+	inner := filepath.Join(outer, "project")
+	writeConfiguration(t, inner)
+	nested := filepath.Join(inner, "nested", "directory")
+	if err := os.MkdirAll(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	runner := &fakeValidationRunner{report: report(domain.Pass)}
 
-	exitCode, stdout, stderr := run(t, []string{"validate"}, "", projectRoot)
+	exit, _, stderr := run(t, []string{"validate"}, "", nested, runner, &fakeAgentTurnValidator{})
 
-	assert.Equal(t, 1, exitCode)
-	assert.Empty(t, stderr)
-	var report validation.Report
-	require.NoError(t, json.Unmarshal([]byte(stdout), &report))
-	assert.Equal(t, validation.StatusFinding, report.Status)
+	if exit != exitSuccess || stderr != "" || runner.target != inner {
+		t.Fatalf("got exit %d, target %q, stderr %q", exit, runner.target, stderr)
+	}
 }
 
-func TestRunCIDiscoversConfigurationFromNestedDirectory(t *testing.T) {
-	projectRoot := createProject(t, true)
-	nested := filepath.Join(projectRoot, "nested", "directory")
-	require.NoError(t, os.MkdirAll(nested, 0o755))
+func TestRunCIReportsConfigurationAndDiscoveryErrorsOnStandardError(t *testing.T) {
+	for name, test := range map[string]struct {
+		root   string
+		runner *fakeValidationRunner
+		code   string
+	}{
+		"missing configuration": {t.TempDir(), &fakeValidationRunner{}, "E-CAF-13"},
+		"invalid configuration": {projectWithConfiguration(t), &fakeValidationRunner{err: exaerror.New("E-CAF-6").Message("Invalid configuration.")}, "E-CAF-6"},
+	} {
+		exit, stdout, stderr := run(t, []string{"validate"}, "", test.root, test.runner, &fakeAgentTurnValidator{})
 
-	exitCode, stdout, stderr := run(t, []string{"validate"}, "", nested)
+		if exit != exitToolFailure || stdout != "" || !strings.Contains(stderr, test.code) {
+			t.Errorf("%s: got exit %d, stdout %q, stderr %q", name, exit, stdout, stderr)
+		}
+	}
+}
 
-	assert.Equal(t, 0, exitCode)
-	assert.Empty(t, stderr)
-	var report validation.Report
-	require.NoError(t, json.Unmarshal([]byte(stdout), &report))
-	assert.Equal(t, validation.StatusPass, report.Status)
+func TestRunCodexMapsTurnDecisionAndDiscoveredTargetProject(t *testing.T) {
+	// [utest -> dsn~stop-hook-call~1]
+	root := projectWithConfiguration(t)
+	nested := filepath.Join(root, "nested")
+	if err := os.Mkdir(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	finding := report(domain.Finding)
+	turnValidator := &fakeAgentTurnValidator{decision: domain.NewTurnDecision(finding, "", false)}
+
+	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput(nested, false), root, &fakeValidationRunner{}, turnValidator)
+
+	if exit != exitSuccess || stderr != "" || turnValidator.event.TargetProject().Path() != root {
+		t.Fatalf("got exit %d, target %q, stderr %q", exit, turnValidator.event.TargetProject().Path(), stderr)
+	}
+	assertJSON(t, `{"decision":"block","reason":"check CODE: message"}`, stdout)
+}
+
+func TestRunCodexLetsAgentStopAfterContinuationAndShowsRemainingProblems(t *testing.T) {
+	root := projectWithConfiguration(t)
+	finding := report(domain.Finding)
+	turnValidator := &fakeAgentTurnValidator{decision: domain.NewTurnDecision(finding, "", true)}
+
+	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput(root, true), root, &fakeValidationRunner{}, turnValidator)
+
+	if exit != exitSuccess || stderr != "" {
+		t.Fatalf("got exit %d, stderr %q", exit, stderr)
+	}
+	assertJSON(t, `{"systemMessage":"check CODE: message"}`, stdout)
+}
+
+func TestRunCodexLetsAgentStopForInvalidInput(t *testing.T) {
+	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, `{`, t.TempDir(), &fakeValidationRunner{}, &fakeAgentTurnValidator{})
+
+	if exit != exitSuccess || !strings.Contains(stderr, "E-CAF-14") {
+		t.Fatalf("got exit %d, stderr %q", exit, stderr)
+	}
+	assertJSON(t, `{"systemMessage":"E-CAF-14: CAF could not read a valid Stop event."}`, stdout)
+}
+
+func TestRunCodexLetsAgentStopWhenProjectIsNotConfigured(t *testing.T) {
+	root := t.TempDir()
+	turnValidator := &fakeAgentTurnValidator{}
+
+	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput(root, false), root, &fakeValidationRunner{}, turnValidator)
+
+	if exit != exitSuccess || stderr != "" || turnValidator.event.TargetProject().Path() != "" {
+		t.Fatalf("got exit %d, event target %q, stderr %q", exit, turnValidator.event.TargetProject().Path(), stderr)
+	}
+	assertJSON(t, `{}`, stdout)
 }
 
 func TestRunRejectsUnknownAgent(t *testing.T) {
-	projectRoot := createProject(t, true)
+	exit, stdout, stderr := run(t, []string{"validate", "--agent", "unknown"}, "", t.TempDir(), &fakeValidationRunner{}, &fakeAgentTurnValidator{})
 
-	exitCode, stdout, stderr := run(t, []string{"validate", "--agent", "unknown"}, "", projectRoot)
-
-	assert.Equal(t, 2, exitCode)
-	assert.Empty(t, stdout)
-	assert.Contains(t, stderr, "expected codex")
-}
-
-func TestRunCIReportsToolFailureWhenConfigurationIsMissing(t *testing.T) {
-	projectRoot := t.TempDir()
-
-	exitCode, stdout, stderr := run(t, []string{"validate"}, "", projectRoot)
-
-	assert.Equal(t, 2, exitCode)
-	assert.Empty(t, stderr)
-	var report validation.Report
-	require.NoError(t, json.Unmarshal([]byte(stdout), &report))
-	assert.Equal(t, validation.StatusToolFailure, report.Status)
-}
-
-func run(t *testing.T, args []string, input string, workingDirectory string) (int, string, string) {
-	t.Helper()
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-	exitCode := Run(
-		context.Background(),
-		args,
-		bytes.NewBufferString(input),
-		&stdout,
-		&stderr,
-		func() (string, error) { return workingDirectory, nil },
-	)
-	return exitCode, stdout.String(), stderr.String()
-}
-
-func createProject(t *testing.T, withRequirements bool) string {
-	t.Helper()
-	projectRoot := t.TempDir()
-	configuration := "version: 1\nvalidators:\n  - requirements-document\n"
-	require.NoError(t, os.WriteFile(filepath.Join(projectRoot, config.FileName), []byte(configuration), 0o600))
-	if withRequirements {
-		requirementsDirectory := filepath.Join(projectRoot, "doc", "requirements")
-		require.NoError(t, os.MkdirAll(requirementsDirectory, 0o755))
-		require.NoError(t, os.WriteFile(filepath.Join(requirementsDirectory, "system.md"), nil, 0o600))
+	if exit != exitToolFailure || stdout != "" || !strings.Contains(stderr, "expected codex") {
+		t.Fatalf("got exit %d, stdout %q, stderr %q", exit, stdout, stderr)
 	}
-	return projectRoot
 }
 
-func codexInput(projectRoot string, alreadyContinued bool) string {
-	payload := map[string]any{
-		"session_id":             "session",
-		"cwd":                    projectRoot,
-		"hook_event_name":        "Stop",
-		"turn_id":                "turn",
-		"stop_hook_active":       alreadyContinued,
-		"last_assistant_message": "done",
+func TestRunCodexReturnsToolFailureWhenResponseCannotBeWritten(t *testing.T) {
+	root := projectWithConfiguration(t)
+	turnValidator := &fakeAgentTurnValidator{decision: domain.NewTurnDecision(report(domain.Pass), "", false)}
+	stderr := &bytes.Buffer{}
+	exit := Run(context.Background(), []string{"validate", "--agent", "codex"}, strings.NewReader(codexInput(root, false)), failingWriter{}, stderr,
+		func() (string, error) { return root, nil }, &fakeValidationRunner{}, turnValidator)
+
+	if exit != exitToolFailure || !strings.Contains(stderr.String(), "could not encode") {
+		t.Fatalf("got exit %d, stderr %q", exit, stderr.String())
 	}
-	encoded, _ := json.Marshal(payload)
-	return string(encoded)
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("write failed") }
+
+func report(status domain.ValidationStatus) domain.ValidationReport {
+	return domain.NewValidationReport([]domain.ValidationResult{domain.NewValidationResult("check", status, "CODE", "message")})
+}
+
+func run(t *testing.T, args []string, input, workingDirectory string, runner validationRunner, turnValidator agentTurnValidator) (int, string, string) {
+	t.Helper()
+	var stdout, stderr bytes.Buffer
+	exit := Run(context.Background(), args, strings.NewReader(input), &stdout, &stderr,
+		func() (string, error) { return workingDirectory, nil }, runner, turnValidator)
+	return exit, stdout.String(), stderr.String()
+}
+
+func projectWithConfiguration(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	writeConfiguration(t, root)
+	return root
+}
+
+func writeConfiguration(t *testing.T, root string) {
+	t.Helper()
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".caf.yaml"), []byte("version: 1\nvalidators: [oft-tracing-validator]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func codexInput(cwd string, continuation bool) string {
+	payload, _ := json.Marshal(map[string]any{"cwd": cwd, "hook_event_name": "Stop", "stop_hook_active": continuation})
+	return string(payload)
+}
+
+func assertJSON(t *testing.T, want, got string) {
+	t.Helper()
+	var wantValue, gotValue any
+	if err := json.Unmarshal([]byte(want), &wantValue); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(got), &gotValue); err != nil {
+		t.Fatalf("invalid JSON %q: %v", got, err)
+	}
+	wantBytes, _ := json.Marshal(wantValue)
+	gotBytes, _ := json.Marshal(gotValue)
+	if !bytes.Equal(wantBytes, gotBytes) {
+		t.Errorf("got %s, want %s", gotBytes, wantBytes)
+	}
 }
