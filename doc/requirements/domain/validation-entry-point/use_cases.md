@@ -28,12 +28,12 @@ A coding agent runs its Stop Hook when it is about to end its turn, and the Stop
 | Overall Result `finding` or `tool_failure` | `continue_turn`, reason names each such result |
 | Validation Runner error, such as a missing `.caf.yaml` | `continue_turn`, reason names the `E-CAF-n` code |
 
-The reason holds the Validation Name, status, code, and message of each `finding` and `tool_failure` result. These hold no Target Project content, so the coding agent and the user can read the reason safely.
+The reason becomes the prompt of the coding agent, so it holds only CAF text: the status and the code of each `finding` and `tool_failure` result, and its Validation Name when a CAF validator has this name, otherwise `unknown validation`.
 
 Scenarios: [Agent Turn Validator](../../scenarios/validation-entry-point/agent-turn-validation/agent-turn-validator/)
 
 ## Agent Continuation Limiter
 
-CAF keeps no state between Stop Hook calls. It learns about earlier calls in the same Agent Turn only from the Continuation Active flag of the Stop Event. When Continuation Active is set, the Agent Continuation Limiter still runs the Agent Turn Validator and returns `end_turn` for every Validation Report and every Validation Runner error, with the same reason. This bounds the Agent Turn at one Continuation Request.
+CAF keeps no state between Stop Hook calls. It learns about earlier calls in the same Agent Turn only from the Continuation Active flag of the Stop Event. The coding agent sets this flag when any Stop Hook continued the turn, so CAF cannot tell its own Continuation Request from that of another Stop Hook and treats both the same. When Continuation Active is set, the Agent Continuation Limiter still runs the Agent Turn Validator and returns `end_turn` for every Validation Report and every Validation Runner error, with the same reason. This bounds the Agent Turn at one Continuation Request.
 
 Scenarios: [Agent Continuation Limiter](../../scenarios/validation-entry-point/agent-continuation-limit/agent-continuation-limiter/)

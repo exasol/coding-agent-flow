@@ -85,6 +85,15 @@ func NewValidationRunner(reader port.ConfigurationReader, validators ...port.Val
 	return ValidationRunner{reader: reader, validators: byName, diagnostics: discardedDiagnostics{}}, nil
 }
 
+// ValidationNames returns the names of the validators of the runner.
+func (runner ValidationRunner) ValidationNames() []string {
+	names := make([]string, 0, len(runner.validators))
+	for name := range runner.validators {
+		names = append(names, name)
+	}
+	return names
+}
+
 // WithDiagnosticsSink returns the runner with the sink that receives the raw cause of each tool failure.
 func (runner ValidationRunner) WithDiagnosticsSink(sink port.DiagnosticsSink) ValidationRunner {
 	runner.diagnostics = sink

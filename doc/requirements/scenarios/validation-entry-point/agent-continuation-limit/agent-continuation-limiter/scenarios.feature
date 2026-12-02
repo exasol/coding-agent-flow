@@ -1,10 +1,10 @@
 Feature: Agent Continuation Limiter
-  Let a coding agent end its turn when the turn already continued because of CAF.
+  Let a coding agent end its turn when a Stop Hook already continued the turn.
 
   @id:scn~agent-continuation-limiter~1
   # Covers: req~agent-continuation-limit~1
   # Needs: at
-  Scenario: End the turn when the turn already continued because of CAF
+  Scenario: End the turn when a Stop Hook already continued the turn
     Given a target project path whose `.caf.yaml` selects `oft-tracing-validator`
     And the OFT tracing of the target project is `invalid`
     When the agent stops with a Stop Event with Continuation Active

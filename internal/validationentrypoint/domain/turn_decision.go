@@ -2,8 +2,18 @@ package domain
 
 import (
 	"encoding/json"
-	"strings"
+	"slices"
+	"strconv"
 )
+
+// MaximumReasonSize limits the reason, in bytes, so the hook response and the agent prompt stay small.
+const MaximumReasonSize = 1 << 10
+
+// unknownValidation stands for a Validation Name that no validator of CAF has, such as a name from .caf.yaml.
+const unknownValidation = "unknown validation"
+
+// omissionReserve is room for the line that counts the results left out of the reason.
+const omissionReserve = len("\n- and 1000000 more results")
 
 // TurnAction tells the coding agent whether it may end its turn.
 type TurnAction string
@@ -23,23 +33,41 @@ type TurnDecision struct {
 }
 
 // NewTurnDecision decides from the Validation Report: pass and not_applicable end the turn, finding and tool_failure
-// continue it. The reason lists each finding and tool_failure result.
-func NewTurnDecision(event StopEvent, report ValidationReport) TurnDecision {
+// continue it. The reason becomes the agent prompt, so it lists each finding and tool_failure result by its status and
+// code, names only the knownValidations, and stays within MaximumReasonSize.
+func NewTurnDecision(event StopEvent, report ValidationReport, knownValidations []string) TurnDecision {
 	// [impl -> req~agent-turn-validation~1]
 	var problems []string
 	for _, result := range report.Results() {
 		if status := result.Status(); status == Finding || status == ToolFailure {
-			problems = append(problems, "- "+result.Validation()+": "+string(status)+" "+result.Code()+": "+result.Message())
+			name := result.Validation()
+			if !slices.Contains(knownValidations, name) {
+				name = unknownValidation
+			}
+			problems = append(problems, "- "+name+": "+string(status)+" "+result.Code())
 		}
 	}
 	if report.Status() == Pass || report.Status() == NotApplicable {
 		return TurnDecision{action: EndTurn, report: report}
 	}
-	reason := "CAF validation reports problems:\n" + strings.Join(problems, "\n")
+	reason := limitedReason(problems)
 	if len(problems) == 0 {
 		reason = "CAF validation reports " + string(report.Status()) + "."
 	}
 	return TurnDecision{action: continueUnlessActive(event), reason: reason, report: report}
+}
+
+// limitedReason lists the problems while they fit into MaximumReasonSize and counts the rest.
+func limitedReason(problems []string) string {
+	// [impl -> dsn~turn-decision-reason-size~1]
+	reason := "CAF validation reports problems:"
+	for index, problem := range problems {
+		if len(reason)+len("\n")+len(problem)+omissionReserve > MaximumReasonSize {
+			return reason + "\n- and " + strconv.Itoa(len(problems)-index) + " more results"
+		}
+		reason += "\n" + problem
+	}
+	return reason
 }
 
 // NewFailedTurnDecision decides on a Validation Runner error with the given error code, such as E-CAF-5: it continues the

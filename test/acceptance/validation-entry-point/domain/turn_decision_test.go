@@ -24,6 +24,7 @@ type turnDecisionCase struct {
 	report             domain.ValidationReport
 	errorCode          string
 	continuationActive bool
+	knownValidations   []string
 	want               domain.TurnAction
 	reasonContains     []string
 	reasonLacks        []string
@@ -34,7 +35,11 @@ func (test turnDecisionCase) decide() domain.TurnDecision {
 	if test.errorCode != "" {
 		return domain.NewFailedTurnDecision(event, test.errorCode)
 	}
-	return domain.NewTurnDecision(event, test.report)
+	known := test.knownValidations
+	if known == nil {
+		known = []string{"a", "b", "c"}
+	}
+	return domain.NewTurnDecision(event, test.report, known)
 }
 
 // Each row checks one example of a scenario.
@@ -45,8 +50,12 @@ var turnDecisionCases = []turnDecisionCase{
 	{name: "not applicable", report: report(domain.NotApplicable), want: domain.EndTurn},
 	// [at -> scn~domain-turn-decision_continue-turn-on-problems~1]
 	{name: "finding and tool failure", report: report(domain.Finding, domain.Pass, domain.ToolFailure), want: domain.ContinueTurn,
-		reasonContains: []string{"a: finding CODE-finding: message of finding", "c: tool_failure CODE-tool_failure: message of tool_failure"},
-		reasonLacks:    []string{"CODE-pass"}},
+		reasonContains: []string{"- a: finding CODE-finding", "- c: tool_failure CODE-tool_failure"},
+		reasonLacks:    []string{"CODE-pass", "message of"}},
+	// [at -> scn~domain-turn-decision_unknown-validation-name~1]
+	{name: "unknown validation name", report: report(domain.Finding, domain.Pass), knownValidations: []string{"b"}, want: domain.ContinueTurn,
+		reasonContains: []string{"- unknown validation: finding CODE-finding"},
+		reasonLacks:    []string{"- a:"}},
 	// [at -> scn~domain-turn-decision_continue-turn-on-validation-error~1]
 	{name: "validation runner error", errorCode: "E-CAF-5", want: domain.ContinueTurn, reasonContains: []string{"E-CAF-5"}},
 	// [at -> scn~domain-turn-decision_end-turn-when-continuation-active~1]

@@ -84,13 +84,13 @@ Rationale: Coding agents and users act on one clear result for all selected vali
 
 `req~agent-turn-validation~1`
 
-When a coding agent is about to end its turn, CAF validates the Target Project and returns a `TurnDecision`. CAF lets the agent end its turn when validation passes, and asks the agent to continue with the reason when validation finds a problem or fails.
+When a coding agent is about to end its turn, CAF validates the Target Project and returns a `TurnDecision`. CAF lets the agent end its turn when validation passes, and asks the agent to continue with the reason when validation finds a problem or fails. The reason names the status and the code of each problem and the names of CAF validations only.
 
 Covers:
 
 - `feat~validation-entry-point~1`
 
-Needs: scn, impl, utest
+Needs: dsn, scn, impl, utest
 
 Rationale: The agent fixes validation problems before it hands over its work.
 
@@ -98,7 +98,7 @@ Rationale: The agent fixes validation problems before it hands over its work.
 
 `req~agent-continuation-limit~1`
 
-CAF lets the agent end its turn when the turn already continued because of CAF.
+CAF lets the agent end its turn, with the same reason, when the Stop Event reports that a Stop Hook already continued the turn, whether that was CAF or another Stop Hook.
 
 Covers:
 
@@ -106,4 +106,4 @@ Covers:
 
 Needs: scn, impl, utest
 
-Rationale: The agent and CAF stay out of an endless loop.
+Rationale: CAF keeps no state and cannot tell which Stop Hook continued the turn, so ending the turn keeps the agent out of an endless loop.

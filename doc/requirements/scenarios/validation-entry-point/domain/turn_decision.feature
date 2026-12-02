@@ -24,6 +24,18 @@ Feature: Turn Decision
     When the turn is decided
     Then the turn continues
     And the reason names the results `a` and `c` and not `b`
+    And the reason holds the status and the code of each result and no message
+
+  @id:scn~domain-turn-decision_unknown-validation-name~1
+  # Covers: req~agent-turn-validation~1
+  # Needs: at
+  Scenario: Name a validation that CAF does not know as unknown validation
+    Given a Validation Report with the results `[a: finding, b: pass]`
+    And CAF knows only the validation `b`
+    And Continuation Active is not set
+    When the turn is decided
+    Then the turn continues
+    And the reason contains `unknown validation: finding` and not `a`
 
   @id:scn~domain-turn-decision_continue-turn-on-validation-error~1
   # Covers: req~agent-turn-validation~1
