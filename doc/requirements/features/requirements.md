@@ -80,6 +80,20 @@ Needs: dsn, scn, impl, utest
 
 Rationale: Coding agents and users act on one clear result for all selected validations.
 
+## Target Project Discovery
+
+`req~target-project-discovery~1`
+
+CAF determines the Target Project and its Validation Selection from the directory where the CAF Caller starts CAF.
+
+Covers:
+
+- `feat~validation-entry-point~1`
+
+Needs: dsn, scn, impl, utest
+
+Rationale: Coding agents and CI use the same command without a checkout-specific Target Project path.
+
 ## Target Project Directory
 
 `req~target-project-directory~1`

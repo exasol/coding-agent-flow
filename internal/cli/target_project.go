@@ -20,6 +20,7 @@ var errProjectNotConfigured = errors.New("no .caf.yaml found from the working di
 // ConfigurationReader validates the discovered file itself.
 func findTargetProject(start string) (global.TargetProject, error) {
 	// [impl -> dsn~validation-command~1]
+	// [impl -> req~target-project-discovery~1]
 	directory, err := filesystem.ResolveDirectory(global.NewTargetProject(start))
 	if err != nil {
 		return global.TargetProject{}, targetProjectError(err)

@@ -80,6 +80,28 @@ func TestCAFValidateReportsMissingConfiguration(t *testing.T) {
 	}
 }
 
+// [at -> scn~validation-command_discovers-target-project~1]
+func TestCAFValidateDiscoversTargetProjectFromNestedDirectory(t *testing.T) {
+	root := acceptance.WriteFiles(t, project(true, "oft-tracing-validator"))
+	nested := filepath.Join(root, "nested", "directory")
+	if err := os.MkdirAll(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	exitCode, stdout, stderr := runCAF(t, nested, "", "validate")
+
+	if exitCode != 0 || stderr != "" {
+		t.Fatalf("got exit %d and stderr %q, want success", exitCode, stderr)
+	}
+	var report reportJSON
+	if err := json.Unmarshal([]byte(stdout), &report); err != nil {
+		t.Fatalf("invalid report JSON %q: %v", stdout, err)
+	}
+	if report.Status != "pass" || len(report.Results) != 1 || report.Results[0].Code != "CAF-OFT-TRACING-VALID" {
+		t.Fatalf("got report %+v, want one passing OFT tracing result", report)
+	}
+}
+
 func project(validTracing bool, validations ...string) []acceptance.File {
 	return append([]acceptance.File{validationentrypoint.Configuration(validations...)}, validationentrypoint.OFTTracing(validTracing)...)
 }
