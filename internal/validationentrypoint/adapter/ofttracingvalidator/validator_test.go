@@ -22,7 +22,7 @@ type fakeTracingValidator struct {
 
 func (validator fakeTracingValidator) Validate(_ context.Context, targetProject global.TargetProject) (oftdomain.OFTValidation, error) {
 	*validator.path = targetProject.Path()
-	return oftdomain.NewOFTValidation(validator.valid, nil), validator.err
+	return oftdomain.NewOFTValidation(validator.valid), validator.err
 }
 
 func TestValidatePassesForValidTracingAndReportsInvalidTracing(t *testing.T) {

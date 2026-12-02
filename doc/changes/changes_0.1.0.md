@@ -18,3 +18,4 @@ Initial release of coding-agent-flow.
 * #49: Use Case: Validation Runner
 * #48: Use Case: Agent Turn Validator
 * #59: Finding Target Project Path
+* #52: Use Case: OFT Tracing Validator – Tracing Rules in the Domain
