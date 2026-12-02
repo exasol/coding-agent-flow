@@ -76,7 +76,7 @@ Covers:
 
 - `feat~validation-entry-point~1`
 
-Needs: scn, impl, utest
+Needs: dsn, scn, impl, utest
 
 Rationale: Coding agents and users act on one clear result for all selected validations.
 
@@ -188,6 +188,6 @@ Covers:
 
 - `feat~validation-entry-point~1`
 
-Needs: scn, impl, utest
+Needs: dsn, scn, impl, utest
 
 Rationale: CAF keeps no state and cannot tell which Stop Hook continued the turn, so ending the turn keeps the agent out of an endless loop.

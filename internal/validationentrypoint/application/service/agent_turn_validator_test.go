@@ -26,6 +26,7 @@ func validateTurn(t *testing.T, ctx context.Context, reader fakeReader, continua
 
 // [utest -> req~agent-turn-validation~1]
 // [utest -> req~agent-continuation-limit~1]
+// [utest -> dsn~continuation-limit~1]
 func TestAgentTurnValidatorNamesTheErrorCodeOfAValidationRunnerError(t *testing.T) {
 	cause := exaerror.New("E-CAF-5").Message("Failed to read {{path}}.").Parameter("path", "/home/user/project/.caf.yaml")
 	for continuationActive, want := range map[bool]domain.TurnAction{false: domain.ContinueTurn, true: domain.EndTurn} {
