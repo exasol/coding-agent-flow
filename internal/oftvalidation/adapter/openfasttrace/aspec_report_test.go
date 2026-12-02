@@ -28,3 +28,17 @@ func TestReadASpecReportRefusesAnotherRootElement(t *testing.T) {
 		}
 	}
 }
+
+// [utest -> req~target-project-content-privacy~1]
+func TestReadASpecReportKeepsTheReportOutOfTheError(t *testing.T) {
+	for name, output := range map[string]string{
+		"invalid XML":  "<specdocument>\n<ghp_FakeSecret></other></specdocument>",
+		"another root": `<ghp_FakeSecret></ghp_FakeSecret>`,
+	} {
+		_, err := readASpecReport([]byte(output), domain.OFTFailure)
+
+		if err == nil || !strings.HasPrefix(err.Error(), "read OFT trace: ") || strings.Contains(err.Error(), "ghp_") {
+			t.Errorf("%s: expected an error without report content, got %v", name, err)
+		}
+	}
+}

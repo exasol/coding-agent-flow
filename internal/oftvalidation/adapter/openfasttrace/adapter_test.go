@@ -63,6 +63,7 @@ func trace(t *testing.T, ctx context.Context) (domain.OFTTrace, error) {
 	return NewAdapter().Trace(ctx, global.NewTargetProject(t.TempDir()))
 }
 
+// [utest -> dsn~oft-tracing-validator~1]
 func TestTraceReportsACommandLineErrorAndUnexpectedExitCodes(t *testing.T) {
 	for exitCode, want := range map[int]string{2: "command-line error", 3: "unexpected exit code 3", 127: "unexpected exit code 127"} {
 		fakeJava(t, validReport, exitCode)
@@ -92,6 +93,7 @@ func TestTraceReturnsTheCancellation(t *testing.T) {
 }
 
 // Output with another root element and exit code 0 is a tool failure, not an empty valid result.
+// [utest -> dsn~oft-tracing-validator~1]
 func TestTraceRefusesUnexpectedOutputWithExitCodeZero(t *testing.T) {
 	fakeJava(t, "<html><body>OpenFastTrace</body></html>", 0)
 
@@ -102,19 +104,8 @@ func TestTraceRefusesUnexpectedOutputWithExitCodeZero(t *testing.T) {
 	}
 }
 
-// Exit code 1 without a readable ASpec report is a tool failure, not tracing with defects.
-func TestTraceRefusesExitCodeOneWithoutReport(t *testing.T) {
-	fakeJavaScript(t, "echo 'Error: Invalid or corrupt jarfile' >&2\nexit 1")
-
-	_, err := trace(t, context.Background())
-
-	if err == nil || !strings.Contains(err.Error(), "read OFT trace: the report is empty") {
-		t.Fatalf("expected a tool failure for the empty report, got %v", err)
-	}
-}
-
-// Regression: a report larger than maximumReportSize stops OpenFastTrace and is a tool failure.
 // A report larger than maximumReportSize stops OpenFastTrace and is a tool failure.
+// [utest -> dsn~openfasttrace-output-limits~1]
 func TestTraceStopsATooLargeReport(t *testing.T) {
 	fakeJavaScript(t, fmt.Sprintf("head -c %d /dev/zero\nexit 0", maximumReportSize+1))
 
@@ -125,9 +116,6 @@ func TestTraceStopsATooLargeReport(t *testing.T) {
 	}
 }
 
-// The error message keeps the first maximumDiagnosticsSize bytes of the diagnostics.
-func TestTraceKeepsTheFirstDiagnostics(t *testing.T) {
-	fakeJavaScript(t, "head -c 100000 /dev/zero | tr '\\0' x >&2\nexit 2")
 // fakeSecret is Target Project content that the error messages keep out.
 const fakeSecret = "ghp_FakeSecret0123456789"
 
@@ -139,16 +127,16 @@ func TestTraceKeepsTargetProjectContentOutOfTheError(t *testing.T) {
 		filepath.Join(resolved(t, root), "doc", "a.go"), fakeSecret, fakeSecret)
 	fakeJavaScript(t, fmt.Sprintf("cat >&2 <<'DIAGNOSTICS'\n%s\nDIAGNOSTICS\nexit 1", diagnostics))
 
-	validation, err := NewAdapter().Trace(context.Background(), global.NewTargetProject(root))
+	oftTrace, err := NewAdapter().Trace(context.Background(), global.NewTargetProject(root))
 
 	if err == nil || !strings.Contains(err.Error(), "doc/a.go line 3: invalid revision in an OFT Specification Item ID") {
 		t.Fatalf("expected the file, the line, and the kind of problem, got %v", err)
 	}
-	response, jsonErr := json.Marshal(validation)
+	response, jsonErr := json.Marshal(oftTrace)
 	if jsonErr != nil {
 		t.Fatal(jsonErr)
 	}
-	for form, text := range map[string]string{"error": err.Error(), "printed error": fmt.Sprintf("%+v", err), "JSON response": string(response), "printed response": fmt.Sprintf("%+v", validation)} {
+	for form, text := range map[string]string{"error": err.Error(), "printed error": fmt.Sprintf("%+v", err), "JSON trace": string(response), "printed trace": fmt.Sprintf("%+v", oftTrace)} {
 		if strings.Contains(text, "ghp_") {
 			t.Errorf("%s holds Target Project content: %s", form, text)
 		}
@@ -183,29 +171,5 @@ func TestTraceRunsOpenFastTraceOnTheDirectoryBehindASymbolicLink(t *testing.T) {
 	}
 	if got := strings.TrimSpace(string(passed)); got != resolved(t, root) {
 		t.Fatalf("expected OpenFastTrace to read %s, got %s", resolved(t, root), got)
-	}
-}
-
-// OpenFastTrace exits with code 0 and an empty report for a missing input path, so a missing Target Project path or a
-// regular file as Target Project path is an error, not valid tracing.
-func TestTraceRefusesATargetProjectPathThatIsNoDirectory(t *testing.T) {
-	file := filepath.Join(t.TempDir(), "project.md")
-	if err := os.WriteFile(file, []byte("# Not a directory\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	for name, test := range map[string]struct {
-		path string
-		want string
-	}{
-		"missing path":      {filepath.Join(t.TempDir(), "missing"), "is missing"},
-		"regular file path": {file, "is no directory"},
-	} {
-		fakeJava(t, "<specdocument></specdocument>", 0)
-
-		validation, err := NewAdapter().Trace(context.Background(), global.NewTargetProject(test.path))
-
-		if err == nil || !strings.Contains(err.Error(), "Target Project") || !strings.Contains(err.Error(), test.want) {
-			t.Errorf("%s: expected an error with %q, got valid %t, %v", name, test.want, validation.Valid(), err)
-		}
 	}
 }

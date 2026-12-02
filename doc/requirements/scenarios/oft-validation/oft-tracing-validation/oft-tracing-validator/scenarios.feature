@@ -85,7 +85,7 @@ Feature: OFT Tracing Validator
     Given a target project path containing `features.md` with the OFT Feature `feat~unreadable-fixture-feature~1` that needs an OFT Requirement
     And an unreadable `requirements.md`
     When the caller validates OFT tracing for the target project path
-    Then the caller receives an error containing `Error reading`
+    Then the caller receives an error containing `requirements.md: unreadable file`
 
   @id:scn~oft-tracing-validator_read-only~1
   # Covers: req~oft-tracing-validation~2

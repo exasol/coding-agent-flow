@@ -70,7 +70,7 @@ Each domain has its own folder under `internal/`, for example `internal/oftvalid
 
 | Layer | Folder | Content | Example in `internal/oftvalidation/` |
 |---|---|---|---|
-| Domain | `domain/` | Domain classes and their rules | `OFTValidation`, `OFTSpecificationItemID` |
+| Domain | `domain/` | Domain classes and their rules | `OFTTrace`, `OFTValidation` |
 | Port | `application/port/` | Interfaces that the use cases call | `OFTTracer` |
 | Service | `application/service/` | One service per endpoint; several use cases can share it | `OFTTracingValidator` |
 | Adapter | `adapter/<technology>/` | Implementations of the ports | `adapter/openfasttrace/`: `OFTTracer` with OpenFastTrace |
@@ -108,16 +108,24 @@ Run the acceptance tests with `go test ./test/acceptance/...`. CI runs every acc
 
 | File | Content |
 |---|---|
-| `test/acceptance/fixture.go` | Helpers for all domains |
+| `test/acceptance/global_fixture.go` | Scenario helpers for all domains |
+| `test/acceptance/target_project_fixture.go` | Target Project helpers for all domains |
 | `test/acceptance/<domain>/<domain>_fixture.go` | Helpers of one domain, for example `test/acceptance/oft-validation/oft_validation_fixture.go` |
 | `test/acceptance/<domain>/<requirement>/<use-case>/*_test.go` | The test files of one use case: file templates, checks, and one test function per scenario |
 
 | Helper | Purpose |
 |---|---|
 | `acceptance.Run(t, files, given, when, then)` | Builds the input from the files with `given`, calls the use case with `when`, and checks the response with `then` |
+| `acceptance.RunFails(t, files, given, when, then)` | Like `Run` for a scenario whose use case returns an error, and checks the error with `then` |
 | `acceptance.Expect(name, expected, actual)` | Returns an error that names the mismatch, for example `valid: got true, want false` |
+| `acceptance.ExpectError(text)` | Returns a check that fails when the error lacks the text |
+| `acceptance.TargetProject(t, files)` | Writes the files to a temporary directory and returns it as the Target Project |
+| `acceptance.ExpectUnchanged(targetProject, files)` | Returns an error when the Target Project differs from the files |
 | `oftvalidation.File(path, template, parameters...)` | Creates a Target Project file from a template filled with `fmt.Sprintf` |
 | `oftvalidation.Validate(t, files, then)` | Runs the OFT Tracing Validator on a Target Project with the files |
+| `oftvalidation.ValidateIn(t, given, files, then)` | Runs the OFT Tracing Validator on the Target Project that `given` creates, such as `oftvalidation.SymbolicLink` |
+| `oftvalidation.ValidateFails(t, given, files, then)` | Runs the OFT Tracing Validator on the Target Project that `given` creates, such as `oftvalidation.MissingPath`, and checks the error |
+| `oftvalidation.ValidateTargetProject(t, files, then)` | Runs the OFT Tracing Validator and passes the response and the Target Project to `then` |
 
 ### Adding an Acceptance Test
 

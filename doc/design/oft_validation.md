@@ -1,6 +1,5 @@
 # OFT Validation Design
 
-## OpenFastTrace Diagnosis
 ## OFT Tracing Validator
 
 `dsn~oft-tracing-validator~1`
@@ -10,32 +9,60 @@ The OFT Tracing Validator delegates tracing and its verdict to [OpenFastTrace](h
 Covers:
 
 - `req~oft-tracing-validation~2`
+- `req~oft-tracing-error~1`
 
 Needs: impl, utest
 
 The adapter runs OpenFastTrace on the directory that the Target Project Path points to:
 
-`dsn~openfasttrace-diagnosis~1`
 ```shell
 java -jar <OpenFastTrace JAR> trace --output-format aspec <target project>
 ```
 
-OpenFastTrace exits with `1` both for tracing defects and for its own errors. The adapter tells them apart by the ASpec report: exit code `1` with a complete report means tracing defects, and exit code `1` without one is an error. Exit code `0` means valid tracing, and any other exit code is an error. The domain class `OFTTrace` translates the verdict into the OFT Validation.
+OpenFastTrace exits with `1` both for tracing defects and for its own errors. The adapter tells them apart by the ASpec report: exit code `1` with a complete report means tracing defects, and exit code `1` without one is an error. Exit code `0` means valid tracing, and any other exit code is an error.
+
+The port returns the verdict as the domain class `OFTTrace` with its `OFTResult`: `success` for exit code `0`, `failure` for tracing defects. `OFTTrace` translates the verdict into the OFT Validation: tracing is valid exactly when the `OFTResult` is `success`.
 
 Rationale: OpenFastTrace knows all its tracing rules, such as item status and forwarding, so CAF doesn't repeat them.
+
+## OpenFastTrace Output Limits
+
+`dsn~openfasttrace-output-limits~1`
+
+The adapter keeps at most 64 MiB of the ASpec report and 8 KiB of the OpenFastTrace diagnostics. A larger report stops OpenFastTrace and returns an error that names the limit.
+
+Covers:
+
+- `req~oft-tracing-error~1`
+
+Needs: impl, utest
+
+Rationale: A broken or very large Target Project can't make CAF use unbounded memory, and the first lines of the diagnostics hold the cause.
 
 ## OpenFastTrace JAR
 
 `dsn~openfasttrace-jar~1`
 
 The adapter runs the OpenFastTrace JAR from `OPENFASTTRACE_JAR` when it is set, else from the local Maven repository `~/.m2/repository`, where Maven downloads it on first use. It checks that the JAR reports the supported OpenFastTrace version and returns an error naming `OPENFASTTRACE_JAR` for a missing JAR, a file that is no JAR, or another version.
+
+Covers:
+
+- `req~oft-tracing-validation~2`
+
+Needs: impl, utest
+
+Rationale: Every CAF run uses the same OpenFastTrace version, so the tracing rules of CAF and OpenFastTrace stay aligned.
+
+## OpenFastTrace Diagnosis
+
+`dsn~openfasttrace-diagnosis~1`
+
 OpenFastTrace reports a problem in the Target Project as a Java exception on standard error. The adapter `internal/oftvalidation/adapter/openfasttrace` maps the exception message to the kind of problem, the file, and the line, and adds `<file> line <n>: <kind>` to the error.
 
 Covers:
 
 - `req~target-project-problem-location~1`
 - `req~target-project-content-privacy~1`
-- `req~oft-tracing-validation~2`
 
 Needs: impl, utest
 
@@ -50,4 +77,3 @@ Rationale: The exception message quotes the line with the problem, and this line
 | another uncaught exception | the Java exception class, such as `IllegalStateException` | — |
 
 The first matching kind applies. The file is relative to the Target Project. For other messages, the error contains the exit code.
-Rationale: Every CAF run uses the same OpenFastTrace version, so the tracing rules of CAF and OpenFastTrace stay aligned.
