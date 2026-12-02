@@ -24,7 +24,7 @@ Covers:
 
 - `feat~oft-validation~1`
 
-Needs: scn, impl
+Needs: dsn, scn, impl
 
 Rationale: The caller tells a failed check from invalid tracing, so a broken check never passes as valid tracing.
 

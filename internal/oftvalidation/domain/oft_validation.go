@@ -22,5 +22,6 @@ type oftValidationResponse struct {
 
 // MarshalJSON writes the field valid.
 func (validation OFTValidation) MarshalJSON() ([]byte, error) {
+	// [impl -> req~oft-tracing-validation~2]
 	return json.Marshal(oftValidationResponse{Valid: validation.valid})
 }

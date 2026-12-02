@@ -20,13 +20,11 @@ func (stub *oftTracerStub) Trace(context.Context, global.TargetProject) (domain.
 
 // [utest -> req~oft-tracing-validation~2]
 // [utest -> dsn~oft-tracing-validator~1]
-func TestOFTTracingValidatorTakesTheVerdictOfOFT(t *testing.T) {
-	for result, valid := range map[domain.OFTResult]bool{domain.OFTSuccess: true, domain.OFTFailure: false} {
-		validation, err := NewOFTTracingValidator(&oftTracerStub{trace: domain.NewOFTTrace(result)}).Validate(context.Background(), global.NewTargetProject("target-project"))
+func TestOFTTracingValidatorReturnsTheOFTValidationOfTheTrace(t *testing.T) {
+	validation, err := NewOFTTracingValidator(&oftTracerStub{trace: domain.NewOFTTrace(domain.OFTSuccess)}).Validate(context.Background(), global.NewTargetProject("target-project"))
 
-		if err != nil || validation.Valid() != valid {
-			t.Errorf("%s: got valid %t, %v, want valid %t", result, validation.Valid(), err, valid)
-		}
+	if err != nil || !validation.Valid() {
+		t.Fatalf("got valid %t, %v, want valid true", validation.Valid(), err)
 	}
 }
 

@@ -31,8 +31,9 @@ func NewAdapter() Adapter {
 // Result success, exit code 1 is failure, and a cancellation or any other result is an error. It keeps the ASpec report
 // and the diagnostics within the limits of runBounded.
 func (Adapter) Trace(ctx context.Context, targetProject global.TargetProject) (domain.OFTTrace, error) {
-<<<<<<< HEAD
 	// [impl -> req~oft-tracing-error~1]
+	// [impl -> req~target-project-directory~1]
+	// [impl -> req~target-project-read-only~1]
 	root, err := filesystem.ResolveDirectory(targetProject)
 	if err != nil {
 		return domain.OFTTrace{}, err
@@ -59,6 +60,7 @@ func (Adapter) Trace(ctx context.Context, targetProject global.TargetProject) (d
 // traceResult maps the result of the OpenFastTrace run to the OFT Result: exit code 0 is success, exit code 1 is
 // failure, and every other result is a tool failure. Exit code 1 also needs a readable ASpec report.
 func traceResult(runError error) (domain.OFTResult, error) {
+	// [impl -> dsn~oft-tracing-validator~1]
 	if runError == nil {
 		return domain.OFTSuccess, nil
 	}

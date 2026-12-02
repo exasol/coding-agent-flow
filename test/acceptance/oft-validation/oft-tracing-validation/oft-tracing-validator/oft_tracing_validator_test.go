@@ -152,7 +152,7 @@ func TestOFTTracingValidator_unreadableFile(t *testing.T) {
 			featureFile("feat~unreadable-fixture-feature~1"),
 			requirementFile("req~unreadable-fixture-requirement~1", "feat~unreadable-fixture-feature~1"),
 		},
-		acceptance.ExpectError("Error reading"),
+		acceptance.ExpectError("requirements.md: unreadable file"),
 	)
 }
 

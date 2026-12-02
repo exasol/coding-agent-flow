@@ -71,6 +71,7 @@ func TestTraceMapsTheOFTExitCodes(t *testing.T) {
 	}
 }
 
+// [utest -> dsn~oft-tracing-validator~1]
 func TestTraceReportsACommandLineErrorAndUnexpectedExitCodes(t *testing.T) {
 	for exitCode, want := range map[int]string{2: "command-line error", 3: "unexpected exit code 3", 127: "unexpected exit code 127"} {
 		fakeJava(t, validReport, exitCode)
@@ -100,6 +101,7 @@ func TestTraceReturnsTheCancellation(t *testing.T) {
 }
 
 // Regression: output with another root element and exit code 0 is a tool failure, not an empty valid result.
+// [utest -> dsn~oft-tracing-validator~1]
 func TestTraceRefusesUnexpectedOutputWithExitCodeZero(t *testing.T) {
 	fakeJava(t, "<html><body>OpenFastTrace</body></html>", 0)
 
@@ -121,7 +123,8 @@ func TestTraceRefusesExitCodeOneWithoutReport(t *testing.T) {
 	}
 }
 
-// Regression: a report larger than maximumReportSize stops OpenFastTrace and is a tool failure.
+// A report larger than maximumReportSize stops OpenFastTrace and is a tool failure.
+// [utest -> dsn~openfasttrace-output-limits~1]
 func TestTraceStopsATooLargeReport(t *testing.T) {
 	fakeJavaScript(t, fmt.Sprintf("head -c %d /dev/zero\nexit 0", maximumReportSize+1))
 
@@ -152,7 +155,7 @@ func TestTraceKeepsTargetProjectContentOutOfTheError(t *testing.T) {
 	if jsonErr != nil {
 		t.Fatal(jsonErr)
 	}
-	for form, text := range map[string]string{"error": err.Error(), "printed error": fmt.Sprintf("%+v", err), "JSON response": string(response), "printed response": fmt.Sprintf("%+v", trace)} {
+	for form, text := range map[string]string{"error": err.Error(), "printed error": fmt.Sprintf("%+v", err), "JSON trace": string(response), "printed trace": fmt.Sprintf("%+v", trace)} {
 		if strings.Contains(text, "ghp_") {
 			t.Errorf("%s holds Target Project content: %s", form, text)
 		}
@@ -188,7 +191,6 @@ func TestTraceRunsOpenFastTraceOnTheDirectoryBehindASymbolicLink(t *testing.T) {
 		t.Fatalf("expected OpenFastTrace to read %s, got %s", resolved(t, root), got)
 	}
 }
-
 // OpenFastTrace exits with code 0 and an empty report for a missing input path, so a missing Target Project path or a
 // regular file as Target Project path is an error, not valid tracing.
 func TestTraceRefusesATargetProjectPathThatIsNoDirectory(t *testing.T) {

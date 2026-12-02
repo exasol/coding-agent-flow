@@ -26,5 +26,6 @@ func (trace OFTTrace) Result() OFTResult {
 // Validation translates the verdict of OFT into the OFT Validation: tracing is valid when OFT finds no tracing defect.
 func (trace OFTTrace) Validation() OFTValidation {
 	// [impl -> req~oft-tracing-validation~2]
+	// [impl -> dsn~oft-tracing-validator~1]
 	return NewOFTValidation(trace.result == OFTSuccess)
 }

@@ -18,6 +18,7 @@ type aspecReport struct {
 // readASpecReport checks that the output is an aspec report and returns the OFT Trace with the verdict of OFT. The
 // report can quote Target Project content, so errors name only the kind of problem and the line.
 func readASpecReport(output []byte, result domain.OFTResult) (domain.OFTTrace, error) {
+	// [impl -> dsn~oft-tracing-validator~1]
 	// [impl -> req~target-project-content-privacy~1]
 	var report aspecReport
 	if err := xml.Unmarshal(output, &report); err != nil {
