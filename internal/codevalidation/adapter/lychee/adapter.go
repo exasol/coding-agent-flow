@@ -2,13 +2,10 @@
 package lychee
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"os"
 	"os/exec"
-	"path/filepath"
-	"strings"
 	"time"
 
 	exaerror "github.com/exasol/error-reporting-go"
@@ -16,6 +13,7 @@ import (
 	"github.com/exasol/coding-agent-flow/internal/codevalidation/application/port"
 	"github.com/exasol/coding-agent-flow/internal/codevalidation/domain"
 	"github.com/exasol/coding-agent-flow/internal/global"
+	"github.com/exasol/coding-agent-flow/internal/global/filesystem"
 )
 
 // fileExtensions lists the checked document extensions. lychee reads .md as Markdown, .xml as sitemap, and .rst
@@ -39,9 +37,11 @@ func NewAdapter() Adapter {
 // FindBrokenLinks runs lychee on the Target Project and reads its JSON report. For LocalLinks, lychee runs offline.
 func (Adapter) FindBrokenLinks(ctx context.Context, targetProject global.TargetProject, scope domain.LinkScope) (domain.LinkValidation, error) {
 	// [impl -> req~link-validation~1]
-	root, err := filepath.Abs(targetProject.Path())
+	// [impl -> req~target-project-directory~1]
+	// [impl -> req~target-project-read-only~1]
+	root, err := filesystem.ResolveDirectory(targetProject)
 	if err != nil {
-		return domain.LinkValidation{}, runError(err, "")
+		return domain.LinkValidation{}, err
 	}
 	binary, err := locateBinary(ctx)
 	if err != nil {
@@ -49,14 +49,12 @@ func (Adapter) FindBrokenLinks(ctx context.Context, targetProject global.TargetP
 	}
 	configuration, err := writeConfiguration()
 	if err != nil {
-		return domain.LinkValidation{}, runError(err, "")
+		return domain.LinkValidation{}, runError(err)
 	}
 	defer os.Remove(configuration)
 	command := exec.CommandContext(ctx, binary, arguments(root, configuration, scope)...)
 	command.Dir = root
 	command.WaitDelay = waitDelay
-	var stderr bytes.Buffer
-	command.Stderr = &stderr
 	output, err := command.Output()
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return domain.LinkValidation{}, ctxErr
@@ -65,7 +63,7 @@ func (Adapter) FindBrokenLinks(ctx context.Context, targetProject global.TargetP
 	if err != nil {
 		var exitError *exec.ExitError
 		if !errors.As(err, &exitError) || exitError.ExitCode() != exitLinkFailures {
-			return domain.LinkValidation{}, runError(err, stderr.String())
+			return domain.LinkValidation{}, runError(err)
 		}
 		exitCode = exitError.ExitCode()
 	}
@@ -123,15 +121,12 @@ func arguments(root, configuration string, scope domain.LinkScope) []string {
 	return append(result, ".")
 }
 
-// runError reports a failed lychee run with the error and, if present, the shortened standard error output.
-func runError(err error, stderr string) error {
-	message := "Failed to check links with lychee: {{error|uq}}."
-	if stderr = strings.TrimSpace(stderr); stderr != "" {
-		message += " {{stderr|uq}}"
-	}
+// runError reports a failed lychee run with the error. The output of lychee quotes Target Project content, so the
+// message leaves it out.
+func runError(err error) error {
+	// [impl -> req~target-project-content-privacy~1]
 	return exaerror.New("E-CAF-2").
-		Message(message).
+		Message("Failed to check links with lychee: {{error|uq}}.").
 		Parameter("error", err).
-		Parameter("stderr", truncate([]byte(stderr))).
 		Mitigation("Ensure that the Target Project Path is a readable directory and that lychee runs on this machine.")
 }

@@ -23,3 +23,11 @@ Needs: req
 CAF runs the validations a Target Project selects for coding agents and users and reports the result.
 
 Needs: req
+
+## Target Project
+
+`feat~target-project~1`
+
+CAF reads each Target Project safely and the same way in every CAF Operation.
+
+Needs: req

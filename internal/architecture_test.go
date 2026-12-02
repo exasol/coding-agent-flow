@@ -18,6 +18,9 @@ const internalPackage = "github.com/exasol/coding-agent-flow/internal/"
 // globalFolder holds the domain classes that all domains share. Each domain layer may refer to it.
 const globalFolder = "global"
 
+// fileSystemFolder holds the file access to the Target Project that the adapters of all domains share.
+const fileSystemFolder = globalFolder + "/filesystem"
+
 // layerFolders maps each layer of a domain to its folder pattern. The suffix "..." matches the folder package and its sub-packages.
 var layerFolders = map[string]string{
 	"Domain":  "domain...",
@@ -67,7 +70,9 @@ func architecture(t *testing.T) archunit.Architecture {
 		}
 	}
 	if hasGlobal() {
-		layers = append(layers, archunit.ArchLayer("Global", internalPackage+globalFolder))
+		layers = append(layers,
+			archunit.ArchLayer("Global", internalPackage+globalFolder),
+			archunit.ArchLayer("Global File System", internalPackage+fileSystemFolder))
 	}
 	return archunit.ArchUnit(layers...)
 }
@@ -101,6 +106,37 @@ func TestLayersDependInward(t *testing.T) {
 		for name, rule := range rules {
 			if err := arch.Validate(rule); err != nil {
 				t.Errorf("%s: %s: %v", domain, name, err)
+			}
+		}
+	}
+}
+
+// TestOnlyAdaptersUseTheFileSystem checks with archunit that the domain, the port, and the service of each domain and the
+// Global layer avoid the Global File System layer, and with go/parser that the Global layer avoids os and net.
+func TestOnlyAdaptersUseTheFileSystem(t *testing.T) {
+	arch := architecture(t)
+	if len(archunit.Layers("Global File System").Packages().Objects()) == 0 {
+		t.Fatal("layer Global File System selects no packages")
+	}
+	inner := []string{"Global"}
+	for _, domain := range domains(t) {
+		inner = append(inner, layer(domain, "Domain"), layer(domain, "Port"), layer(domain, "Service"))
+	}
+	if err := arch.Validate(archunit.Layers(inner...).ShouldNotRefer(archunit.Layers("Global File System"))); err != nil {
+		t.Errorf("inner layers use the Global File System: %v", err)
+	}
+	entries, err := os.ReadDir(globalFolder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		file := filepath.Join(globalFolder, entry.Name())
+		if entry.IsDir() || !strings.HasSuffix(file, ".go") || strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		for _, path := range importsOf(t, file) {
+			if isInputOutput(path) {
+				t.Errorf("%s imports %s, which the Global layer avoids", file, path)
 			}
 		}
 	}
@@ -149,13 +185,18 @@ func TestInnerLayersAvoidInputOutput(t *testing.T) {
 		for _, folder := range innerLayerFolders {
 			for _, file := range goFiles(t, filepath.Join(domain, folder)) {
 				for _, path := range importsOf(t, file) {
-					if slices.ContainsFunc([]string{"os", "net"}, func(prefix string) bool { return path == prefix || strings.HasPrefix(path, prefix+"/") }) {
+					if isInputOutput(path) {
 						t.Errorf("%s imports %s, which the inner layers avoid", file, path)
 					}
 				}
 			}
 		}
 	}
+}
+
+// isInputOutput reports whether the import path is os or net, or one of their sub-packages, such as os/exec.
+func isInputOutput(path string) bool {
+	return slices.ContainsFunc([]string{"os", "net"}, func(prefix string) bool { return path == prefix || strings.HasPrefix(path, prefix+"/") })
 }
 
 // goFiles returns the Go files of a folder and its sub-folders, apart from test files.
