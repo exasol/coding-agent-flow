@@ -77,7 +77,8 @@ func TestReadJSONReportRefusesUntrustworthyReports(t *testing.T) {
 	}
 }
 
-// [utest -> req~target-project-path~1]
+// [utest -> req~target-project-unreadable-file~1]
+// [utest -> req~target-project-problem-location~1]
 func TestReadJSONReportReportsAnUnreadableInputAsError(t *testing.T) {
 	for status, want := range map[string]string{
 		"Error reading input '.': Cannot read input content from file './doc/a.md'": "cannot read the Target Project file doc/a.md",

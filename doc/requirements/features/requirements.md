@@ -80,11 +80,11 @@ Needs: scn, impl, utest
 
 Rationale: Coding agents and users act on one clear result for all selected validations.
 
-## Target Project Path
+## Target Project Directory
 
-`req~target-project-path~1`
+`req~target-project-directory~1`
 
-CAF works on the directory that the Target Project Path points to, and returns an error when the path is missing, no directory, or holds a file that CAF fails to read.
+CAF works on the directory that the Target Project Path from the CAF Caller points to, also through a symbolic link.
 
 Covers:
 
@@ -92,7 +92,35 @@ Covers:
 
 Needs: dsn, scn, impl, utest
 
-Rationale: A guardrail that reads a missing path as an empty project or skips an unreadable file passes silently.
+Rationale: A check of the wrong directory reports success for a project that CAF never checked.
+
+## Target Project Path Error
+
+`req~target-project-path-error~1`
+
+CAF returns an error that names the Target Project Path and the kind of problem when the path is empty, missing, unreadable, or no directory.
+
+Covers:
+
+- `feat~target-project~1`
+
+Needs: dsn, scn, impl, utest
+
+Rationale: A check of a missing path reports success for a project that CAF never checked.
+
+## Target Project Unreadable File
+
+`req~target-project-unreadable-file~1`
+
+CAF returns an error when it fails to read a file of the Target Project.
+
+Covers:
+
+- `feat~target-project~1`
+
+Needs: scn, impl, utest
+
+Rationale: A check that skips an unreadable file reports success for a file that CAF never checked.
 
 ## Target Project Read-only
 
@@ -108,11 +136,25 @@ Needs: scn, impl, utest
 
 Rationale: A coding agent runs CAF at any time without side effects.
 
-## Target Project Error Messages
+## Target Project Problem Location
 
-`req~target-project-error-messages~1`
+`req~target-project-problem-location~1`
 
-CAF error messages and tool-failure results consist of CAF text and the file, the line, and the kind of a problem in the Target Project, in every public form: the error text, the JSON response, the accessors, and the printed value.
+An error about a problem in a Target Project file names the file, the line, and the kind of problem, as far as the tool reports them.
+
+Covers:
+
+- `feat~target-project~1`
+
+Needs: dsn, scn, impl, utest
+
+Rationale: With the file and the line, a coding agent finds the problem at once.
+
+## Target Project Content Out of Errors
+
+`req~target-project-content-out-of-errors~1`
+
+CAF error messages and tool-failure results contain only CAF text, Target Project paths, line numbers, and kinds of problems, in every public form: the error text, the JSON response, the accessors, and the printed value.
 
 Covers:
 

@@ -38,7 +38,7 @@ var unreadableFile = regexp.MustCompile(`Cannot read input content from file '(.
 // readJSONReport reads the Broken Links from a lychee JSON report. linkFailures is true for lychee exit code 2. The
 // report must list failed links exactly when linkFailures is true. An input that lychee cannot read is an error.
 func readJSONReport(output []byte, root string, linkFailures bool) (domain.LinkValidation, error) {
-	// [impl -> req~target-project-error-messages~1]
+	// [impl -> req~target-project-unreadable-file~1]
 	var report jsonReport
 	if err := json.Unmarshal(output, &report); err != nil {
 		return domain.LinkValidation{}, reportError("the report is no lychee JSON report")
@@ -110,8 +110,8 @@ func candidateRoots(root string) []string {
 
 // inputError names the unreadable Target Project file from the status of the lychee report entry.
 func inputError(root, status string) error {
-	// [impl -> req~target-project-path~1]
-	// [impl -> req~target-project-error-messages~1]
+	// [impl -> req~target-project-unreadable-file~1]
+	// [impl -> req~target-project-problem-location~1]
 	reason := "lychee cannot read a Target Project file"
 	if match := unreadableFile.FindStringSubmatch(status); match != nil {
 		reason = "lychee cannot read the Target Project file " + projectPath(root, match[1])

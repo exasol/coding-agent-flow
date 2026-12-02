@@ -37,7 +37,7 @@ func NewAdapter() Adapter {
 // FindBrokenLinks runs lychee on the Target Project and reads its JSON report. For LocalLinks, lychee runs offline.
 func (Adapter) FindBrokenLinks(ctx context.Context, targetProject global.TargetProject, scope domain.LinkScope) (domain.LinkValidation, error) {
 	// [impl -> req~link-validation~1]
-	// [impl -> req~target-project-path~1]
+	// [impl -> req~target-project-directory~1]
 	// [impl -> req~target-project-read-only~1]
 	root, err := filesystem.ResolveDirectory(targetProject)
 	if err != nil {
@@ -124,7 +124,7 @@ func arguments(root, configuration string, scope domain.LinkScope) []string {
 // runError reports a failed lychee run with the error. The output of lychee quotes Target Project content, so the
 // message leaves it out.
 func runError(err error) error {
-	// [impl -> req~target-project-error-messages~1]
+	// [impl -> req~target-project-content-out-of-errors~1]
 	return exaerror.New("E-CAF-2").
 		Message("Failed to check links with lychee: {{error|uq}}.").
 		Parameter("error", err).

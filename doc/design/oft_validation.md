@@ -8,7 +8,8 @@ OpenFastTrace reports a problem in the Target Project as a Java exception on sta
 
 Covers:
 
-- `req~target-project-error-messages~1`
+- `req~target-project-problem-location~1`
+- `req~target-project-content-out-of-errors~1`
 
 Needs: impl, utest
 

@@ -30,7 +30,7 @@ func NewAdapter() Adapter {
 // Trace runs OpenFastTrace on the Target Project and reads its ASpec report. Exit code 0 is valid tracing, exit code 1 is tracing with defects, and a cancellation or any other result is an error. It keeps the ASpec report and the diagnostics within the limits of runBounded.
 func (Adapter) Trace(ctx context.Context, targetProject global.TargetProject) (domain.OFTValidation, error) {
 	// [impl -> req~oft-requirements-detection~1]
-	// [impl -> req~target-project-path~1]
+	// [impl -> req~target-project-directory~1]
 	// [impl -> req~target-project-read-only~1]
 	root, err := filesystem.ResolveDirectory(targetProject)
 	if err != nil {

@@ -9,7 +9,7 @@ import (
 	"github.com/exasol/coding-agent-flow/internal/global"
 )
 
-// [utest -> req~target-project-path~1]
+// [utest -> req~target-project-directory~1]
 // [utest -> dsn~filesystem-directory~1]
 func TestResolveDirectoryReturnsTheDirectoryBehindASymbolicLink(t *testing.T) {
 	directory := t.TempDir()
@@ -42,7 +42,7 @@ func TestResolveDirectoryReturnsAnAbsolutePath(t *testing.T) {
 	}
 }
 
-// [utest -> req~target-project-path~1]
+// [utest -> req~target-project-path-error~1]
 // [utest -> dsn~filesystem-directory~1]
 func TestResolveDirectoryRefusesAPathThatIsNoDirectory(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "project.md")

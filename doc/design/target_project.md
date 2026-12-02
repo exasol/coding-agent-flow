@@ -8,7 +8,8 @@
 
 Covers:
 
-- `req~target-project-path~1`
+- `req~target-project-directory~1`
+- `req~target-project-path-error~1`
 
 Needs: impl, utest
 

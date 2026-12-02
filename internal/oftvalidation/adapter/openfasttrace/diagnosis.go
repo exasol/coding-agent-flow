@@ -28,7 +28,8 @@ var problemLocations = []*regexp.Regexp{
 // withDiagnosis adds the file, the line, and the kind of problem that the OpenFastTrace diagnostics name to err. The
 // diagnostics quote Target Project content, so err gets no other part of them.
 func withDiagnosis(err error, stderr, root string) error {
-	// [impl -> req~target-project-error-messages~1]
+	// [impl -> req~target-project-problem-location~1]
+	// [impl -> req~target-project-content-out-of-errors~1]
 	// [impl -> dsn~openfasttrace-diagnosis~1]
 	if problem := diagnosis(stderr, root); problem != "" {
 		return fmt.Errorf("%w: %s", err, problem)
