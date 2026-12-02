@@ -38,14 +38,20 @@ const failedValidationMessage = "The validator failed."
 // errorCodePattern matches the error code at the start of an ExaError text, such as E-CAF-5.
 var errorCodePattern = regexp.MustCompile(`^[EWF]-[A-Z]+-[0-9]+`)
 
-// failureMessage names the error code of the first ExaError in the error chain, or returns failedValidationMessage.
-func failureMessage(err error) string {
-	// [impl -> req~target-project-content-privacy~1]
+// errorCode returns the error code of the first ExaError in the error chain, or an empty string.
+func errorCode(err error) string {
 	var exaError *exaerror.ExaError
 	if errors.As(err, &exaError) {
-		if code := errorCodePattern.FindString(exaError.Error()); code != "" {
-			return "The validator failed with " + code + "."
-		}
+		return errorCodePattern.FindString(exaError.Error())
+	}
+	return ""
+}
+
+// failureMessage names the error code of the error, or returns failedValidationMessage.
+func failureMessage(err error) string {
+	// [impl -> req~target-project-content-privacy~1]
+	if code := errorCode(err); code != "" {
+		return "The validator failed with " + code + "."
 	}
 	return failedValidationMessage
 }
@@ -83,6 +89,15 @@ func NewValidationRunner(reader port.ConfigurationReader, validators ...port.Val
 		byName[name] = validator
 	}
 	return ValidationRunner{reader: reader, validators: byName, diagnostics: discardedDiagnostics{}}, nil
+}
+
+// validationNames returns the names of the validators of the runner, in no particular order.
+func (runner ValidationRunner) validationNames() []string {
+	names := make([]string, 0, len(runner.validators))
+	for name := range runner.validators {
+		names = append(names, name)
+	}
+	return names
 }
 
 // WithDiagnosticsSink returns the runner with the sink that receives the raw cause of each tool failure.
