@@ -12,16 +12,10 @@ func stopEvent(continuationActive bool) StopEvent {
 	return NewStopEvent(global.NewTargetProject("project"), continuationActive)
 }
 
-// The zero report accompanies a Validation Runner error and reports tool_failure.
+// The zero report reports tool_failure.
 func TestTurnDecisionOnAZeroReportContinuesTheTurn(t *testing.T) {
 	if decision := NewTurnDecision(stopEvent(false), ValidationReport{}, nil); decision.Action() != ContinueTurn || decision.Reason() == "" {
 		t.Fatalf("got %s %q", decision.Action(), decision.Reason())
-	}
-}
-
-func TestFailedTurnDecisionHasTheZeroReport(t *testing.T) {
-	if status := NewFailedTurnDecision(stopEvent(false), "E-CAF-5").Report().Status(); status != ToolFailure {
-		t.Fatalf("got %s", status)
 	}
 }
 
@@ -48,7 +42,7 @@ func TestTurnDecisionUsesThePublishedResponseFormat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"action":"continue_turn","reason":"CAF validation reports problems:\n- check: finding CODE","report":{"status":"finding","results":[{"validation":"check","status":"finding","code":"CODE","message":"message"}]}}`
+	want := `{"action":"continue_turn","reason":"CAF validation reports problems:\n- check: finding CODE"}`
 	if string(encoded) != want {
 		t.Fatalf("got %s, want %s", encoded, want)
 	}

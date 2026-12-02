@@ -8,7 +8,7 @@ import (
 // StopEvent is what CAF receives from a Stop Hook: the Target Project and the Continuation Active flag.
 type StopEvent = domain.StopEvent
 
-// TurnDecision is the result of the Agent Turn Validator: the action, the reason, and the Validation Report.
+// TurnDecision is the result of the Agent Turn Validator: the action and the reason.
 type TurnDecision = domain.TurnDecision
 
 // TurnAction is end_turn or continue_turn.

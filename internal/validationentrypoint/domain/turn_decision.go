@@ -25,11 +25,10 @@ const (
 	ContinueTurn TurnAction = "continue_turn"
 )
 
-// TurnDecision is the result of the Agent Turn Validator: the action, the reason, and the Validation Report.
+// TurnDecision is the result of the Agent Turn Validator: the action and the reason.
 type TurnDecision struct {
 	action TurnAction
 	reason string
-	report ValidationReport
 }
 
 // NewTurnDecision decides from the Validation Report: pass and not_applicable end the turn, finding and tool_failure
@@ -48,13 +47,13 @@ func NewTurnDecision(event StopEvent, report ValidationReport, knownValidations 
 		}
 	}
 	if report.Status() == Pass || report.Status() == NotApplicable {
-		return TurnDecision{action: EndTurn, report: report}
+		return TurnDecision{action: EndTurn}
 	}
 	reason := limitedReason(problems)
 	if len(problems) == 0 {
 		reason = "CAF validation reports " + string(report.Status()) + "."
 	}
-	return TurnDecision{action: continueUnlessActive(event), reason: reason, report: report}
+	return TurnDecision{action: continueUnlessActive(event), reason: reason}
 }
 
 // limitedReason lists the problems while they fit into MaximumReasonSize and counts the rest.
@@ -99,25 +98,20 @@ func (decision TurnDecision) Action() TurnAction {
 	return decision.action
 }
 
-// Reason names the Validation Name, status, code, and message of each finding and tool_failure result, or the error code
-// of a Validation Runner error. It is empty when validation passes.
+// Reason names the status and the code of each finding and tool_failure result with its Validation Name, or "unknown
+// validation" for a name that no CAF validator has, or the error code of a Validation Runner error. It is empty when
+// validation passes.
 func (decision TurnDecision) Reason() string {
 	return decision.reason
 }
 
-// Report is the Validation Report; after a Validation Runner error, it is the zero report with status tool_failure.
-func (decision TurnDecision) Report() ValidationReport {
-	return decision.report
-}
-
 // turnDecisionResponse is the JSON form of TurnDecision.
 type turnDecisionResponse struct {
-	Action TurnAction       `json:"action"`
-	Reason string           `json:"reason"`
-	Report ValidationReport `json:"report"`
+	Action TurnAction `json:"action"`
+	Reason string     `json:"reason"`
 }
 
-// MarshalJSON writes the fields action, reason, and report.
+// MarshalJSON writes the fields action and reason.
 func (decision TurnDecision) MarshalJSON() ([]byte, error) {
-	return json.Marshal(turnDecisionResponse{Action: decision.Action(), Reason: decision.reason, Report: decision.report})
+	return json.Marshal(turnDecisionResponse{Action: decision.Action(), Reason: decision.reason})
 }

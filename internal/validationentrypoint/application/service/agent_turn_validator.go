@@ -28,5 +28,5 @@ func (validator AgentTurnValidator) Validate(ctx context.Context, event domain.S
 	if err != nil {
 		return domain.NewFailedTurnDecision(event, errorCode(err)), nil
 	}
-	return domain.NewTurnDecision(event, report, validator.runner.ValidationNames()), nil
+	return domain.NewTurnDecision(event, report, validator.runner.validationNames()), nil
 }

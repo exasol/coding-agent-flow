@@ -23,4 +23,4 @@ Shared CAF terms are defined in the [Coding Agent Flow Domain Glossary](../gloss
 | Turn Decision | `end_turn`, or `continue_turn` with a reason. |
 | Agent Turn Validator | The use case that validates the Target Project of a Stop Event and returns a Turn Decision. |
 | Agent Continuation Limiter | The use case that applies the Continuation Limit: it lets the agent end its turn when Continuation Active is set. |
-| TurnDecision response | The immutable result of the Agent Turn Validator and the Agent Continuation Limiter: `action` (`end_turn`, `continue_turn`), `reason`, and the Validation Report. |
+| TurnDecision response | The immutable result of the Agent Turn Validator and the Agent Continuation Limiter: `action` (`end_turn`, `continue_turn`) and `reason`. |
