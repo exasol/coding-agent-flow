@@ -95,6 +95,19 @@ func TestRunCIReportsConfigurationAndDiscoveryErrorsOnStandardError(t *testing.T
 	}
 }
 
+func TestRunCIReportsInvalidWorkingDirectoryUsingSharedTargetProjectRules(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	exit, stdout, stderr := run(t, []string{"validate"}, "", file, &fakeValidationRunner{}, &fakeAgentTurnValidator{})
+
+	if exit != exitToolFailure || stdout != "" || !strings.Contains(stderr, targetProjectErrorCode) || !strings.Contains(stderr, "E-CAF-13") {
+		t.Fatalf("got exit %d, stdout %q, stderr %q; want the shared Target Project path error", exit, stdout, stderr)
+	}
+}
+
 func TestRunCIDiscoversConfigurationFromSymlinkedDirectory(t *testing.T) {
 	root := projectWithConfiguration(t)
 	nested := filepath.Join(root, "nested")
@@ -166,11 +179,27 @@ func TestRunCodexLetsAgentStopWhenProjectIsNotConfigured(t *testing.T) {
 	assertJSON(t, `{}`, stdout)
 }
 
-func TestRunRejectsUnknownAgent(t *testing.T) {
-	exit, stdout, stderr := run(t, []string{"validate", "--agent", "unknown"}, "", t.TempDir(), &fakeValidationRunner{}, &fakeAgentTurnValidator{})
+// [utest -> dsn~validation-command~1]
+func TestRunRejectsInvalidCommandInput(t *testing.T) {
+	for _, test := range []struct {
+		name       string
+		arguments  []string
+		wantStderr string
+	}{
+		{"missing command", nil, "Usage: caf validate"},
+		{"unknown command", []string{"unknown"}, "Usage: caf validate"},
+		{"unknown option", []string{"validate", "--unknown"}, "flag provided but not defined"},
+		{"agent without value", []string{"validate", "--agent"}, "flag needs an argument"},
+		{"positional argument", []string{"validate", "project"}, "does not accept positional arguments"},
+		{"unknown agent", []string{"validate", "--agent", "unknown"}, "expected codex"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			exit, stdout, stderr := run(t, test.arguments, "", t.TempDir(), &fakeValidationRunner{}, &fakeAgentTurnValidator{})
 
-	if exit != exitToolFailure || stdout != "" || !strings.Contains(stderr, "expected codex") {
-		t.Fatalf("got exit %d, stdout %q, stderr %q", exit, stdout, stderr)
+			if exit != exitToolFailure || stdout != "" || !strings.Contains(stderr, test.wantStderr) {
+				t.Fatalf("got exit %d, stdout %q, stderr %q; want stderr containing %q", exit, stdout, stderr, test.wantStderr)
+			}
+		})
 	}
 }
 

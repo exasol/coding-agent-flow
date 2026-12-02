@@ -2,13 +2,13 @@ package cli
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 
 	exaerror "github.com/exasol/error-reporting-go"
 
 	"github.com/exasol/coding-agent-flow/internal/global"
+	"github.com/exasol/coding-agent-flow/internal/global/filesystem"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/yamlconfig"
 )
 
@@ -20,19 +20,8 @@ var errProjectNotConfigured = errors.New("no .caf.yaml found from the working di
 // ConfigurationReader validates the discovered file itself.
 func findTargetProject(start string) (global.TargetProject, error) {
 	// [impl -> dsn~validation-command~1]
-	absolute, err := filepath.Abs(start)
+	directory, err := filesystem.ResolveDirectory(global.NewTargetProject(start))
 	if err != nil {
-		return global.TargetProject{}, targetProjectError(err)
-	}
-	directory, err := filepath.EvalSymlinks(absolute)
-	if err != nil {
-		return global.TargetProject{}, targetProjectError(err)
-	}
-	info, err := os.Stat(directory)
-	if err != nil || !info.IsDir() {
-		if err == nil {
-			err = fmt.Errorf("start path is not a directory")
-		}
 		return global.TargetProject{}, targetProjectError(err)
 	}
 
