@@ -2,8 +2,10 @@ package lychee
 
 import (
 	"encoding/json"
+	"errors"
 	"net/url"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	exaerror "github.com/exasol/error-reporting-go"
@@ -27,18 +29,28 @@ type jsonResponse struct {
 	} `json:"span"`
 }
 
+// inputErrorURL is the URL of a lychee report entry for an input that lychee cannot read.
+const inputErrorURL = "error:"
+
+// unreadableFile finds the file in the status of an input that lychee cannot read.
+var unreadableFile = regexp.MustCompile(`Cannot read input content from file '(.+)'`)
+
 // readJSONReport reads the Broken Links from a lychee JSON report. linkFailures is true for lychee exit code 2. The
-// report must list failed links exactly when linkFailures is true.
+// report must list failed links exactly when linkFailures is true. An input that lychee cannot read is an error.
 func readJSONReport(output []byte, root string, linkFailures bool) (domain.LinkValidation, error) {
+	// [impl -> req~target-project-unreadable-file~1]
 	var report jsonReport
 	if err := json.Unmarshal(output, &report); err != nil {
-		return domain.LinkValidation{}, reportError("the report is no lychee JSON report: " + err.Error())
+		return domain.LinkValidation{}, reportError("the report is no lychee JSON report")
 	}
 	var brokenLinks []domain.BrokenLink
 	for _, responsesByInput := range []map[string][]jsonResponse{report.ErrorMap, report.TimeoutMap} {
 		for input, responses := range responsesByInput {
 			source := projectPath(root, input)
 			for _, response := range responses {
+				if response.URL == inputErrorURL {
+					return domain.LinkValidation{}, inputError(root, response.Status.Text)
+				}
 				link := domain.NewLink(source, response.Span.Line, linkTarget(root, response.URL))
 				brokenLinks = append(brokenLinks, domain.NewBrokenLink(link, response.Status.Text))
 			}
@@ -94,6 +106,17 @@ func candidateRoots(root string) []string {
 		return []string{root, resolved}
 	}
 	return []string{root}
+}
+
+// inputError names the unreadable Target Project file from the status of the lychee report entry.
+func inputError(root, status string) error {
+	// [impl -> req~target-project-unreadable-file~1]
+	// [impl -> req~target-project-problem-location~1]
+	reason := "lychee cannot read a Target Project file"
+	if match := unreadableFile.FindStringSubmatch(status); match != nil {
+		reason = "lychee cannot read the Target Project file " + projectPath(root, match[1])
+	}
+	return runError(errors.New(reason))
 }
 
 func reportError(reason string) error {

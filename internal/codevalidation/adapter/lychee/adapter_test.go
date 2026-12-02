@@ -2,6 +2,7 @@ package lychee
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -52,6 +53,7 @@ func TestArgumentsCheckExternalLinksWithRateLimitedURLsAsValid(t *testing.T) {
 	}
 }
 
+// [utest -> req~target-project-read-only~1]
 func TestWriteConfigurationDisablesTheCacheOutsideTheTargetProject(t *testing.T) {
 	configuration, err := writeConfiguration()
 	if err != nil {
@@ -132,8 +134,8 @@ func TestFindBrokenLinksReportsLycheeFailures(t *testing.T) {
 		exitCode       int
 		want           []string
 	}{
-		"unexpected runtime failure": {"", "Error: no inputs", 1, []string{"E-CAF-2", "Error: no inputs"}},
-		"configuration error":        {"", "Error: invalid config", 3, []string{"E-CAF-2", "invalid config"}},
+		"unexpected runtime failure": {"", "Error: no inputs", 1, []string{"E-CAF-2", "exit status 1"}},
+		"configuration error":        {"", "Error: invalid config", 3, []string{"E-CAF-2", "exit status 3"}},
 		"report is no JSON":          {"Error: crashed", "", exitLinkFailures, []string{"E-CAF-3", "no lychee JSON report"}},
 		"success with failed links":  {report, "", exitSuccess, []string{"E-CAF-3", "exit code does not match"}},
 		"failure without failed links": {`{"errors": 0, "error_map": {}, "timeout_map": {}}`, "", exitLinkFailures,
@@ -156,8 +158,69 @@ func TestFindBrokenLinksReportsAMissingTargetProject(t *testing.T) {
 
 	_, err := findBrokenLinks(t, filepath.Join(t.TempDir(), "missing"))
 
-	if err == nil || !strings.Contains(err.Error(), "E-CAF-2") {
-		t.Fatalf("expected E-CAF-2, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "E-CAF-13") {
+		t.Fatalf("expected E-CAF-13, got %v", err)
+	}
+}
+
+// [utest -> req~target-project-directory~1]
+func TestFindBrokenLinksRunsLycheeInTheDirectoryBehindASymbolicLink(t *testing.T) {
+	root := t.TempDir()
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(root, link); err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := fakeLychee(t, `{"errors": 0, "error_map": {}, "timeout_map": {}}`, "", exitSuccess)
+
+	if _, err := findBrokenLinks(t, link); err != nil {
+		t.Fatal(err)
+	}
+	recorded, err := os.ReadFile(calls)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.SplitN(string(recorded), "\n", 2)
+	if lines[0] != resolved || !strings.Contains(lines[1], "--root-dir "+resolved+" ") {
+		t.Fatalf("expected lychee to run in %s with it as root directory, got %q", resolved, recorded)
+	}
+}
+
+// fakeSecret is Target Project content that the error messages keep out.
+const fakeSecret = "ghp_FakeSecret0123456789"
+
+// [utest -> req~target-project-content-privacy~1]
+func TestFindBrokenLinksKeepsTargetProjectContentOutOfTheError(t *testing.T) {
+	unreadable := `{"errors": 1, "error_map": {".": [{"url": "error:", "status": {"text": "Error reading input '.': Cannot read input content from file './doc/a.md'", "details": "Permission denied: ` + fakeSecret + `"}}]}, "timeout_map": {}}`
+	for name, test := range map[string]struct {
+		stdout, stderr string
+		exitCode       int
+		want           string
+	}{
+		"failed run":      {"", "Error: [x](" + fakeSecret + ") is invalid", 1, "exit status 1"},
+		"no JSON report":  {"[x](" + fakeSecret + ")", "", exitLinkFailures, "no lychee JSON report"},
+		"unreadable file": {unreadable, "", exitLinkFailures, "cannot read the Target Project file doc/a.md"},
+	} {
+		fakeLychee(t, test.stdout, test.stderr, test.exitCode)
+
+		validation, err := findBrokenLinks(t, t.TempDir())
+
+		if err == nil || !strings.Contains(err.Error(), test.want) {
+			t.Errorf("%s: expected an error with %q, got %v", name, test.want, err)
+			continue
+		}
+		response, jsonErr := json.Marshal(validation)
+		if jsonErr != nil {
+			t.Fatal(jsonErr)
+		}
+		for form, text := range map[string]string{"error": err.Error(), "printed error": fmt.Sprintf("%+v", err), "JSON response": string(response), "printed response": fmt.Sprintf("%+v", validation)} {
+			if strings.Contains(text, "ghp_") {
+				t.Errorf("%s: %s holds Target Project content: %s", name, form, text)
+			}
+		}
 	}
 }
 

@@ -17,3 +17,4 @@ Initial release of coding-agent-flow.
 * #45: Use Case: Link Checker
 * #49: Use Case: Validation Runner
 * #48: Use Case: Agent Turn Validator
+* #59: Finding Target Project Path

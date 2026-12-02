@@ -22,8 +22,8 @@ Feature: Validation Runner
     Given a target project path whose `.caf.yaml` selects `[oft-tracing-validator, unknown-check]`
     And the OFT tracing of the target project is `valid`
     When the caller runs the validations of the target project path
-    Then the ValidationReport response lists the results `[oft-tracing-validator: pass, unknown-check: tool_failure]`
-    And the result of `unknown-check` has code `CAF-UNKNOWN-VALIDATOR`
+    Then the ValidationReport response lists the results `[oft-tracing-validator: pass, unknown-validation-2: tool_failure]`
+    And the result of `unknown-validation-2` has code `CAF-UNKNOWN-VALIDATOR`
 
   @id:scn~validation-runner_failed-validation~1
   # Covers: req~validation-selection~1

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -23,6 +24,10 @@ const (
 	MismatchingValidationCode = "CAF-VALIDATION-NAME-MISMATCH"
 )
 
+// unknownValidationPrefix starts the name of the result of an Unknown Validation, followed by its position in the
+// Validation Selection, such as unknown-validation-2.
+const unknownValidationPrefix = "unknown-validation-"
+
 // MaximumDiagnosticsSize limits the diagnostics that the Validation Runner records for one Validation, in bytes.
 const MaximumDiagnosticsSize = 8 << 10
 
@@ -33,6 +38,9 @@ const failedValidationMessage = "The validator failed."
 // errorCodePattern matches the error code at the start of an ExaError text, such as E-CAF-5.
 var errorCodePattern = regexp.MustCompile(`^[EWF]-[A-Z]+-[0-9]+`)
 
+// failureMessage names the error code of the first ExaError in the error chain, or returns failedValidationMessage.
+func failureMessage(err error) string {
+	// [impl -> req~target-project-content-privacy~1]
 // errorCode returns the error code of the first ExaError in the error chain, or an empty string.
 func errorCode(err error) string {
 	var exaError *exaerror.ExaError
@@ -42,10 +50,14 @@ func errorCode(err error) string {
 	return ""
 }
 
-// failureMessage names the error code of the error, or returns failedValidationMessage.
+// failureMessage names the error code of the first ExaError in the error chain, or returns failedValidationMessage.
 func failureMessage(err error) string {
-	if code := errorCode(err); code != "" {
-		return "The validator failed with " + code + "."
+	// [impl -> req~target-project-content-privacy~1]
+	var exaError *exaerror.ExaError
+	if errors.As(err, &exaError) {
+		if code := errorCodePattern.FindString(exaError.Error()); code != "" {
+			return "The validator failed with " + code + "."
+		}
 	}
 	return failedValidationMessage
 }

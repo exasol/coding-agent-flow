@@ -45,11 +45,11 @@ func TestValidationRunner_selectedValidations(t *testing.T) {
 func TestValidationRunner_unknownValidation(t *testing.T) {
 	validationentrypoint.Run(t, project(true, "oft-tracing-validator", "unknown-check"),
 		func(report codingagentflow.ValidationReport) error {
-			if err := expectResults("oft-tracing-validator: pass", "unknown-check: tool_failure")(report); err != nil {
+			if err := expectResults("oft-tracing-validator: pass", "unknown-validation-2: tool_failure")(report); err != nil {
 				return err
 			}
-			if unknown, _ := report.Result("unknown-check"); unknown.Code() != "CAF-UNKNOWN-VALIDATOR" {
-				return fmt.Errorf("code of unknown-check: got %q, want CAF-UNKNOWN-VALIDATOR", unknown.Code())
+			if unknown, _ := report.Result("unknown-validation-2"); unknown.Code() != "CAF-UNKNOWN-VALIDATOR" {
+				return fmt.Errorf("code of unknown-validation-2: got %q, want CAF-UNKNOWN-VALIDATOR", unknown.Code())
 			}
 			return nil
 		},

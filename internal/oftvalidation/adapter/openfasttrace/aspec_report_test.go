@@ -60,3 +60,19 @@ func TestReadASpecReportReadsAnEmptyASpecDocument(t *testing.T) {
 		t.Fatalf("expected a valid empty result, got %+v, %v", validation, err)
 	}
 }
+
+// [utest -> req~target-project-content-privacy~1]
+func TestReadASpecReportKeepsTheReportOutOfTheError(t *testing.T) {
+	for name, output := range map[string]string{
+		"invalid ID":       `<specdocument><specobjects doctype="req"><specobject><id>ghp_Fake~Secret</id><version>1</version></specobject></specobjects></specdocument>`,
+		"invalid XML":      "<specdocument>\n<ghp_FakeSecret></other></specdocument>",
+		"another root":     `<ghp_FakeSecret></ghp_FakeSecret>`,
+		"invalid revision": `<specdocument><specobjects doctype="req"><specobject><id>a</id><version>ghp_FakeSecret</version></specobject></specobjects></specdocument>`,
+	} {
+		_, err := readASpecReport([]byte(output), false)
+
+		if err == nil || !strings.HasPrefix(err.Error(), "read OFT trace: ") || strings.Contains(err.Error(), "ghp_") {
+			t.Errorf("%s: expected an error without report content, got %v", name, err)
+		}
+	}
+}
