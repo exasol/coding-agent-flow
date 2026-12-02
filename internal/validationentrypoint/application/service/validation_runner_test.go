@@ -102,7 +102,7 @@ func TestRunReportsUnknownValidationsAndValidationErrorsAsToolFailures(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"unknown: tool_failure " + UnknownValidationCode, "failing: tool_failure " + FailedValidationCode, "passing: pass CODE"}
+	want := []string{"unknown-validation-1: tool_failure " + UnknownValidationCode, "failing: tool_failure " + FailedValidationCode, "passing: pass CODE"}
 	if !reflect.DeepEqual(summary(report), want) {
 		t.Fatalf("got %v, want %v", summary(report), want)
 	}

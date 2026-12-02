@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -22,6 +23,10 @@ const (
 	FailedValidationCode      = "CAF-VALIDATION-FAILED"
 	MismatchingValidationCode = "CAF-VALIDATION-NAME-MISMATCH"
 )
+
+// unknownValidationPrefix starts the name of the result of an Unknown Validation, followed by its position in the
+// Validation Selection, such as unknown-validation-2.
+const unknownValidationPrefix = "unknown-validation-"
 
 // MaximumDiagnosticsSize limits the diagnostics that the Validation Runner records for one Validation, in bytes.
 const MaximumDiagnosticsSize = 8 << 10
@@ -97,8 +102,8 @@ func (runner ValidationRunner) Run(ctx context.Context, targetProject global.Tar
 		return domain.ValidationReport{}, err
 	}
 	results := make([]domain.ValidationResult, 0, len(selection))
-	for _, name := range selection {
-		results = append(results, runner.run(ctx, targetProject, name))
+	for index, name := range selection {
+		results = append(results, runner.run(ctx, targetProject, index+1, name))
 		// A cancellation during the validator is the result of the run, not a failure of the validator.
 		if err := ctx.Err(); err != nil {
 			return domain.ValidationReport{}, err
@@ -107,11 +112,14 @@ func (runner ValidationRunner) Run(ctx context.Context, targetProject global.Tar
 	return domain.NewValidationReport(results), nil
 }
 
-// run returns the result of one Validation. An Unknown Validation and a Validation error are tool failures.
-func (runner ValidationRunner) run(ctx context.Context, targetProject global.TargetProject, name string) domain.ValidationResult {
+// run returns the result of the Validation at the position in the Validation Selection. An Unknown Validation and a
+// Validation error are tool failures. The name of an Unknown Validation comes from the Target Project, so its result
+// carries the position instead.
+func (runner ValidationRunner) run(ctx context.Context, targetProject global.TargetProject, position int, name string) domain.ValidationResult {
 	validator, known := runner.validators[name]
 	if !known {
-		return domain.NewValidationResult(name, domain.ToolFailure, UnknownValidationCode, "The Target Project selects an unknown validation.")
+		// [impl -> req~target-project-content-privacy~1]
+		return domain.NewValidationResult(unknownValidationPrefix+strconv.Itoa(position), domain.ToolFailure, UnknownValidationCode, "The Target Project selects an unknown validation.")
 	}
 	result, err := validator.Validate(ctx, targetProject)
 	if err != nil {

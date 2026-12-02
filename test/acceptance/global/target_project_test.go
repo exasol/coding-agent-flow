@@ -60,6 +60,9 @@ var operations = map[string]operation{
 	// The Validation Runner reports a failed validator as a tool-failure result and an unreadable .caf.yaml as an error.
 	"Validation Runner": {append([]acceptance.File{runnerConfiguration}, oftFiles...), ".caf.yaml",
 		append([]acceptance.File{runnerConfiguration}, invalidOFTFiles...), runValidationRunner},
+	// The Validation Runner reports an unknown validation, here named with the fake secret, as a tool-failure result.
+	"Validation Runner with an unknown validation": {append([]acceptance.File{runnerConfiguration}, oftFiles...), ".caf.yaml",
+		append([]acceptance.File{validationentrypoint.Configuration("oft-tracing-validator", fakeSecret)}, oftFiles...), runValidationRunner},
 }
 
 func runOFTTracingValidator(ctx context.Context, targetProject codingagentflow.TargetProject) (any, error) {
