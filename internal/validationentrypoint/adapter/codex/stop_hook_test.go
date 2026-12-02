@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/exasol/coding-agent-flow/internal/global"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/domain"
 )
 
@@ -45,9 +46,9 @@ func TestEncodeStopMapsEveryTurnDecision(t *testing.T) {
 		decision domain.TurnDecision
 		want     string
 	}{
-		"end without reason": {domain.NewTurnDecision(passing, "", false), `{}`},
-		"continue":           {domain.NewTurnDecision(finding, "", false), `{"decision":"block","reason":"check FINDING: Fix it."}`},
-		"end with reason":    {domain.NewTurnDecision(finding, "", true), `{"systemMessage":"check FINDING: Fix it."}`},
+		"end without reason": {turnDecision(passing, false), `{}`},
+		"continue":           {turnDecision(finding, false), `{"decision":"block","reason":"CAF validation reports problems:\n- check: finding FINDING"}`},
+		"end with reason":    {turnDecision(finding, true), `{"systemMessage":"CAF validation reports problems:\n- check: finding FINDING"}`},
 	} {
 		var output bytes.Buffer
 		if err := EncodeStop(test.decision, &output); err != nil {
@@ -55,6 +56,11 @@ func TestEncodeStopMapsEveryTurnDecision(t *testing.T) {
 		}
 		assertJSONEqual(t, name, test.want, output.String())
 	}
+}
+
+func turnDecision(report domain.ValidationReport, continuationActive bool) domain.TurnDecision {
+	event := domain.NewStopEvent(global.NewTargetProject("project"), continuationActive)
+	return domain.NewTurnDecision(event, report, []string{"check"})
 }
 
 func TestEncodeInvalidStopLetsTheAgentStopWithSafeMessage(t *testing.T) {
