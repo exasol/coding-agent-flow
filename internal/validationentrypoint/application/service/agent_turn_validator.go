@@ -9,12 +9,21 @@ import (
 // AgentTurnValidator validates the Target Project of a Stop Event and returns a Turn Decision. It keeps no state between
 // calls.
 type AgentTurnValidator struct {
-	runner ValidationRunner
+	runner        ValidationRunner
+	reportFailure func(error)
 }
 
 // NewAgentTurnValidator creates an AgentTurnValidator that validates with the runner.
 func NewAgentTurnValidator(runner ValidationRunner) AgentTurnValidator {
-	return AgentTurnValidator{runner: runner}
+	return AgentTurnValidator{runner: runner, reportFailure: func(error) {}}
+}
+
+// WithErrorReporter returns a validator that reports a Validation Runner error before converting it to a TurnDecision.
+func (validator AgentTurnValidator) WithErrorReporter(reporter func(error)) AgentTurnValidator {
+	if reporter != nil {
+		validator.reportFailure = reporter
+	}
+	return validator
 }
 
 // Validate runs the Validation Runner on the Target Project of the event and decides from the Validation Report, or from
@@ -26,6 +35,7 @@ func (validator AgentTurnValidator) Validate(ctx context.Context, event domain.S
 		return domain.TurnDecision{}, ctxErr
 	}
 	if err != nil {
+		validator.reportFailure(err)
 		return domain.NewFailedTurnDecision(event, errorCode(err)), nil
 	}
 	return domain.NewTurnDecision(event, report, validator.runner.validationNames()), nil

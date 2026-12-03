@@ -84,6 +84,7 @@ func NewFailedTurnDecision(event StopEvent, errorCode string) TurnDecision {
 // sends at most one Continuation Request per Agent Turn.
 func continueUnlessActive(event StopEvent) TurnAction {
 	// [impl -> req~agent-continuation-limit~1]
+	// [impl -> dsn~continuation-limit~1]
 	if event.ContinuationActive() {
 		return EndTurn
 	}
