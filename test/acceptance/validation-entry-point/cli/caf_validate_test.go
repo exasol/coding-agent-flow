@@ -80,6 +80,22 @@ func TestCAFValidateReportsMissingConfiguration(t *testing.T) {
 	}
 }
 
+func TestCAFValidateReportsInvalidConfiguration(t *testing.T) {
+	root := acceptance.WriteFiles(t, []acceptance.File{{
+		Path:    ".caf.yaml",
+		Content: "version: invalid\nvalidators: [oft-tracing-validator]\n",
+	}})
+
+	exitCode, stdout, stderr := runCAF(t, root, "", "validate")
+
+	if exitCode != 2 || stdout != "" ||
+		!strings.Contains(stderr, "E-CAF-6") ||
+		!strings.Contains(stderr, "line 1") ||
+		!strings.Contains(stderr, "Use configuration version 1") {
+		t.Fatalf("got exit %d, stdout %q, stderr %q", exitCode, stdout, stderr)
+	}
+}
+
 // [at -> scn~validation-command_discovers-target-project~1]
 func TestCAFValidateDiscoversTargetProjectFromNestedDirectory(t *testing.T) {
 	root := acceptance.WriteFiles(t, project(true, "oft-tracing-validator"))
