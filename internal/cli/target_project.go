@@ -12,7 +12,7 @@ import (
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/yamlconfig"
 )
 
-const targetProjectErrorCode = "E-CAF-16"
+const targetProjectErrorCode = "E-CAF-14"
 
 var errProjectNotConfigured = errors.New("no .caf.yaml found from the working directory to the filesystem root")
 

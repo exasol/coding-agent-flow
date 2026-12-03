@@ -162,10 +162,10 @@ func TestRunCodexLetsAgentStopAfterContinuationAndShowsRemainingProblems(t *test
 func TestRunCodexLetsAgentStopForInvalidInput(t *testing.T) {
 	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, `{`, t.TempDir(), &fakeValidationRunner{}, &fakeAgentTurnValidator{})
 
-	if exit != exitSuccess || !strings.Contains(stderr, "E-CAF-17") {
+	if exit != exitSuccess || !strings.Contains(stderr, "E-CAF-15") {
 		t.Fatalf("got exit %d, stderr %q", exit, stderr)
 	}
-	assertJSON(t, `{"systemMessage":"E-CAF-17: CAF could not read a valid Stop event."}`, stdout)
+	assertJSON(t, `{"systemMessage":"E-CAF-15: CAF could not read a valid Stop event."}`, stdout)
 }
 
 func TestRunCodexLetsAgentStopWhenProjectIsNotConfigured(t *testing.T) {
@@ -213,7 +213,7 @@ func TestRunCodexReportsTurnValidationError(t *testing.T) {
 	if exit != exitSuccess || !strings.Contains(stderr, "could not validate") {
 		t.Fatalf("got exit %d, stderr %q", exit, stderr)
 	}
-	assertJSON(t, `{"decision":"block","reason":"CAF could not run the validations: E-CAF-19."}`, stdout)
+	assertJSON(t, `{"decision":"block","reason":"CAF could not run the validations: E-CAF-16."}`, stdout)
 }
 
 func TestRunCodexReturnsToolFailureWhenResponseCannotBeWritten(t *testing.T) {

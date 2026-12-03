@@ -69,7 +69,7 @@ func TestEncodeInvalidStopLetsTheAgentStopWithSafeMessage(t *testing.T) {
 	if err := EncodeInvalidStop(&output); err != nil {
 		t.Fatal(err)
 	}
-	assertJSONEqual(t, "invalid stop", `{"systemMessage":"E-CAF-17: CAF could not read a valid Stop event."}`, output.String())
+	assertJSONEqual(t, "invalid stop", `{"systemMessage":"E-CAF-15: CAF could not read a valid Stop event."}`, output.String())
 }
 
 func assertJSONEqual(t *testing.T, name, want, got string) {

@@ -15,7 +15,7 @@ import (
 
 const (
 	maximumHookInputSize = 1 << 20
-	invalidStopEventCode = "E-CAF-17"
+	invalidStopEventCode = "E-CAF-15"
 )
 
 // StopInput contains the provider-neutral values that the CLI needs before it can build a StopEvent.
