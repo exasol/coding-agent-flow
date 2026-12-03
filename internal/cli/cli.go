@@ -115,6 +115,7 @@ func runCI(ctx context.Context, stdout io.Writer, stderr io.Writer, getwd func()
 	}
 	report, err := runner.Run(ctx, targetProject)
 	if err != nil {
+		// [impl -> req~target-project-problem-location~1]
 		fmt.Fprintln(stderr, err)
 		return exitToolFailure
 	}
