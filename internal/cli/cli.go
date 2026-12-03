@@ -18,7 +18,7 @@ const (
 	exitSuccess                  = 0
 	exitFinding                  = 1
 	exitToolFailure              = 2
-	agentTurnValidationErrorCode = "E-CAF-19"
+	agentTurnValidationErrorCode = "E-CAF-16"
 )
 
 type validationRunner interface {

@@ -58,7 +58,7 @@ Rationale: `.caf.yaml` is the only place that selects Validations, so a local ru
 | `finding` | `1` |
 | `tool_failure`, Validation Runner error, usage error | `2` |
 
-A Validation Runner error, such as a missing `.caf.yaml`, writes its `E-CAF-n` message to standard error.
+A missing `.caf.yaml` or a Validation Runner error, such as an invalid `.caf.yaml`, writes its `E-CAF-n` message to standard error.
 
 Covers:
 

@@ -45,10 +45,10 @@ func TestCAFValidateCodexMapsValidationToStopResponse(t *testing.T) {
 func TestCAFValidateCodexLetsAgentStopForInvalidEvent(t *testing.T) {
 	exitCode, stdout, stderr := runCAF(t, t.TempDir(), `{`, "validate", "--agent", "codex")
 
-	if exitCode != 0 || !strings.Contains(stderr, "E-CAF-17") {
+	if exitCode != 0 || !strings.Contains(stderr, "E-CAF-15") {
 		t.Fatalf("got exit %d and stderr %q", exitCode, stderr)
 	}
-	assertJSONContains(t, "invalid event", `{"systemMessage":"E-CAF-17"}`, stdout)
+	assertJSONContains(t, "invalid event", `{"systemMessage":"E-CAF-15"}`, stdout)
 }
 
 // [itest -> dsn~stop-hook-call~1]
