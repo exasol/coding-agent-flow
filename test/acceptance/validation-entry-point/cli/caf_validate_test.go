@@ -80,6 +80,7 @@ func TestCAFValidateReportsMissingConfiguration(t *testing.T) {
 	}
 }
 
+// [at -> scn~validation-command_reports-invalid-configuration~1]
 func TestCAFValidateReportsInvalidConfiguration(t *testing.T) {
 	root := acceptance.WriteFiles(t, []acceptance.File{{
 		Path:    ".caf.yaml",
