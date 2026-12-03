@@ -72,6 +72,7 @@ func TestCAFValidateReportsSelectedValidations(t *testing.T) {
 	}
 }
 
+// [itest -> dsn~validation-command-output~1]
 func TestCAFValidateReportsMissingConfiguration(t *testing.T) {
 	exitCode, stdout, stderr := runCAF(t, t.TempDir(), "", "validate")
 
@@ -80,7 +81,7 @@ func TestCAFValidateReportsMissingConfiguration(t *testing.T) {
 	}
 }
 
-// [at -> scn~validation-command_reports-invalid-configuration~1]
+// [itest -> dsn~validation-command-output~1]
 func TestCAFValidateReportsInvalidConfiguration(t *testing.T) {
 	root := acceptance.WriteFiles(t, []acceptance.File{{
 		Path:    ".caf.yaml",
