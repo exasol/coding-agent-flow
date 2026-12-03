@@ -79,6 +79,7 @@ func TestRunCIDiscoversNearestConfigurationFromNestedDirectory(t *testing.T) {
 	}
 }
 
+// [utest -> dsn~validation-command-output~1]
 func TestRunCIReportsConfigurationAndDiscoveryErrorsOnStandardError(t *testing.T) {
 	for name, test := range map[string]struct {
 		root   string
