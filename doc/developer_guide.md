@@ -32,7 +32,36 @@ caf validate --agent codex
 
 The Codex `Stop` hook supplies one JSON object through standard input. CAF uses the payload's `cwd` for project discovery and writes only Codex response JSON to standard output. A pass produces `{}`. A finding or tool failure produces a `decision: block` response so Codex continues working. If no `.caf.yaml` is found, CAF is not applicable and produces `{}`. If `stop_hook_active` is already true, CAF returns a `systemMessage` and lets the turn stop to prevent an uncontrolled continuation loop. Invalid Stop input also returns a safe `systemMessage` and lets the turn stop because CAF cannot determine whether a continuation is already active. A configuration failure writes its safe, actionable diagnostics to standard error while the Codex response contains only the error code.
 
-Hook installation is outside this command's scope. See the [Codex Hooks documentation](https://learn.chatgpt.com/docs/hooks) for the current provider protocol.
+### Manual Configuration
+
+Make sure that the `caf` executable is available on `PATH`.
+
+For a trusted project, add the following definition to `.codex/hooks.json`:
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "caf validate --agent codex"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+If `.codex/hooks.json` already contains hooks, merge the `Stop` entry without removing the existing entries.
+
+To enable the hook for all local projects, use `$CODEX_HOME/hooks.json`. When `CODEX_HOME` is unset, the default is `~/.codex/hooks.json` on Linux and macOS or `%USERPROFILE%\.codex\hooks.json` on Windows.
+
+Open `/hooks` in Codex to review and trust the hook definition. CAF uses the working directory from the Stop event to discover the Target Project, so the hook does not need a project path or validation settings.
+
+Automatic hook installation is handled separately. See the [Codex Hooks documentation](https://learn.chatgpt.com/docs/hooks) for the current configuration and trust rules.
 
 ## Requirements Document Detection
 
