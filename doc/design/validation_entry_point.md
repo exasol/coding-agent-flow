@@ -84,6 +84,20 @@ Needs: impl, utest, itest
 
 Rationale: A Stop hook is a separate process per call. State in files would need locking, cleanup, and a key per session, while the Stop event already says whether the turn continued.
 
+## Codex Stop Hook Definition
+
+`dsn~codex-stop-hook-definition~1`
+
+CAF provides a version-controlled Codex Stop Hook definition with one synchronous command handler that runs `caf validate --agent codex`. The definition contains no project path, Validation selection, or other Target Project setting.
+
+Covers:
+
+- `req~agent-turn-validation~1`
+
+Needs: impl, utest
+
+Rationale: Codex runs the command in the session working directory and sends the Stop event through standard input, so CAF can discover the Target Project and use the existing Codex validation interface.
+
 ## Codex Stop Event
 
 `dsn~codex-stop-event~1`
