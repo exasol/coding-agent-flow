@@ -30,3 +30,127 @@ Covers:
 Needs: impl, utest
 
 Rationale: The reason becomes the hook response and the agent prompt, and a `.caf.yaml` can select many validations.
+
+## Validation Command
+
+`dsn~validation-command~1`
+
+`caf validate` resolves the working directory with the shared Target Project filesystem rules, finds the Target Project root from that directory, runs the Validation Runner, and writes the `ValidationReport`. `caf validate --agent codex` runs the Agent Turn Validator as `dsn~stop-hook-call~1` describes. The command accepts no project path, validation selection, or tool option, and reports unknown commands, arguments, and agent values as usage errors.
+
+Covers:
+
+- `req~validation-selection~1`
+- `req~target-project-discovery~1`
+
+Needs: impl, utest, itest
+
+Rationale: `.caf.yaml` is the only place that selects Validations, so a local run and a Stop hook run validate the same way.
+
+## Validation Command Output
+
+`dsn~validation-command-output~1`
+
+`caf validate` writes the `ValidationReport` as JSON to standard output and exits with the Overall Result:
+
+| Overall Result | Exit status |
+| --- | --- |
+| `pass`, `not_applicable` | `0` |
+| `finding` | `1` |
+| `tool_failure`, Validation Runner error, usage error | `2` |
+
+A missing `.caf.yaml` or a Validation Runner error, such as an invalid `.caf.yaml`, writes its `E-CAF-n` message to standard error.
+
+Covers:
+
+- `req~validation-result~1`
+
+Needs: impl, utest, itest
+
+## Stop Hook Call
+
+`dsn~stop-hook-call~1`
+
+A Stop hook calls `caf validate --agent codex` once each time the agent is about to stop. CAF reads one Stop event from standard input, runs the Agent Turn Validator, writes one response to standard output, and exits with `0`. CAF keeps no state between calls: it reads everything it needs from the Stop event and the Target Project.
+
+When no `.caf.yaml` exists from the Stop event working directory to the filesystem root, CAF treats the hook as not applicable and returns `end_turn`. An existing but invalid `.caf.yaml` remains a validation failure.
+
+The Codex response contains only the safe error code of a Validation Runner error. The command writes the actionable, content-safe configuration error and mitigation to standard error.
+
+Covers:
+
+- `req~agent-turn-validation~1`
+
+Needs: impl, utest, itest
+
+Rationale: A Stop hook is a separate process per call. State in files would need locking, cleanup, and a key per session, while the Stop event already says whether the turn continued.
+
+## Codex Stop Event
+
+`dsn~codex-stop-event~1`
+
+The Codex adapter reads one JSON object of at most 1 MiB from standard input and builds a `StopEvent`:
+
+| Codex field | Required | `StopEvent` |
+| --- | --- | --- |
+| `hook_event_name` | yes, `Stop` | - |
+| `cwd` | yes | Target Project Path |
+| `stop_hook_active` | yes | Continuation Active |
+| all other fields | no | ignored |
+
+Covers:
+
+- `req~agent-turn-validation~1`
+
+Needs: impl, utest, itest
+
+Rationale: CAF validates the Target Project, not the conversation. Ignoring unknown fields keeps CAF working when Codex adds fields.
+
+## Codex Stop Response
+
+`dsn~codex-stop-response~1`
+
+The Codex adapter writes the `TurnDecision` as one JSON object and exits with `0`:
+
+| `TurnDecision` | Standard output |
+| --- | --- |
+| `end_turn` without reason | `{}` |
+| `end_turn` with reason | `{"systemMessage":"<reason>"}` |
+| `continue_turn` | `{"decision":"block","reason":"<reason>"}` |
+
+Standard output holds only this JSON. Diagnostics go to standard error.
+
+Covers:
+
+- `req~agent-turn-validation~1`
+
+Needs: impl, utest, itest
+
+Rationale: Codex uses the reason of a block decision as the agent's next prompt. `systemMessage` shows remaining problems when the agent stops with them.
+
+## Continuation Limit
+
+`dsn~continuation-limit~1`
+
+When `stop_hook_active` is `true`, CAF still validates the Target Project and returns `end_turn`, with the remaining problems as reason.
+
+Covers:
+
+- `req~agent-continuation-limit~1`
+
+Needs: impl, utest, itest
+
+Rationale: The flag bounds the loop at one Continuation Request without a counter or state file. CI remains the enforcement boundary.
+
+## Invalid Stop Event
+
+`dsn~invalid-stop-event~1`
+
+When CAF cannot read a valid Stop event, such as invalid JSON, more than 1 MiB, a missing field, or another `hook_event_name`, it returns `end_turn` with the `E-CAF-n` code as `systemMessage`.
+
+Covers:
+
+- `req~agent-continuation-limit~1`
+
+Needs: impl, utest, itest
+
+Rationale: Without a valid Stop event, CAF cannot read `stop_hook_active`. A Continuation Request could repeat the same invalid event forever.
