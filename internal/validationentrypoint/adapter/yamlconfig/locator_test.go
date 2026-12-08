@@ -68,9 +68,16 @@ func TestLocatorFindsTheConfigurationFromASymlinkedDirectory(t *testing.T) {
 	}
 }
 
+// TestLocatorReportsAMissingConfiguration stops the search at the project directory, so a .caf.yaml above the
+// fixture, like the one in outer or one on the machine that runs the test, stays out of the search.
+//
 // [utest -> dsn~validation-command~1]
 func TestLocatorReportsAMissingConfiguration(t *testing.T) {
-	targetProject, found, err := Locator{}.Locate(global.NewTargetProject(t.TempDir()))
+	outer := t.TempDir()
+	writeConfiguration(t, outer)
+	project := resolved(t, mkdir(t, filepath.Join(outer, "project")))
+
+	targetProject, found, err := Locator{boundary: project}.Locate(global.NewTargetProject(project))
 
 	if err != nil || found || targetProject.Path() != "" {
 		t.Fatalf("got %q, %t, %v, want not found", targetProject.Path(), found, err)

@@ -10,13 +10,17 @@ import (
 )
 
 // Locator finds .caf.yaml from a directory up to the filesystem root. The Reader checks the found file itself.
-type Locator struct{}
+type Locator struct {
+	// boundary is the last directory that Locate searches. It is empty in production, so Locate searches up to the
+	// filesystem root. Tests set it to keep .caf.yaml files in ancestor directories of their fixture out of the search.
+	boundary string
+}
 
 var _ port.TargetProjectLocator = Locator{}
 
 // Locate resolves start with the shared Target Project filesystem rules and returns the nearest directory from there
 // up to the filesystem root that holds .caf.yaml.
-func (Locator) Locate(start global.TargetProject) (global.TargetProject, bool, error) {
+func (locator Locator) Locate(start global.TargetProject) (global.TargetProject, bool, error) {
 	// [impl -> dsn~validation-command~1]
 	directory, err := filesystem.ResolveDirectory(start)
 	if err != nil {
@@ -31,7 +35,7 @@ func (Locator) Locate(start global.TargetProject) (global.TargetProject, bool, e
 			return global.TargetProject{}, false, err
 		}
 		parent := filepath.Dir(directory)
-		if parent == directory {
+		if parent == directory || directory == locator.boundary {
 			return global.TargetProject{}, false, nil
 		}
 		directory = parent
