@@ -18,4 +18,5 @@ Initial release of coding-agent-flow.
 * #49: Use Case: Validation Runner
 * #48: Use Case: Agent Turn Validator
 * #59: Finding Target Project Path
+* #12: Added the compiled `caf validate` interface for CI and Codex Stop hooks, with automatic Target Project discovery.
 * #52: Use Case: OFT Tracing Validator – Tracing Rules in the Domain

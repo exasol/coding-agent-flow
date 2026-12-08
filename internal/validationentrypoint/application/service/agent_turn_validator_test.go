@@ -26,6 +26,7 @@ func validateTurn(t *testing.T, ctx context.Context, reader fakeReader, continua
 
 // [utest -> req~agent-turn-validation~1]
 // [utest -> req~agent-continuation-limit~1]
+// [utest -> dsn~continuation-limit~1]
 func TestAgentTurnValidatorNamesTheErrorCodeOfAValidationRunnerError(t *testing.T) {
 	cause := exaerror.New("E-CAF-5").Message("Failed to read {{path}}.").Parameter("path", "/home/user/project/.caf.yaml")
 	for continuationActive, want := range map[bool]domain.TurnAction{false: domain.ContinueTurn, true: domain.EndTurn} {
@@ -40,6 +41,24 @@ func TestAgentTurnValidatorNamesTheErrorCodeOfAValidationRunnerError(t *testing.
 		if strings.Contains(decision.Reason(), "/home/user") {
 			t.Errorf("continuation active %t: the reason %q contains the cause", continuationActive, decision.Reason())
 		}
+	}
+}
+
+func TestAgentTurnValidatorReportsValidationRunnerError(t *testing.T) {
+	cause := errors.New("broken configuration")
+	runner, err := NewValidationRunner(fakeReader{err: cause})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reported error
+	validator := NewAgentTurnValidator(runner).WithErrorReporter(func(err error) {
+		reported = err
+	})
+
+	_, err = validator.Validate(context.Background(), domain.NewStopEvent(global.NewTargetProject("project"), false))
+
+	if err != nil || !errors.Is(reported, cause) {
+		t.Fatalf("got validation error %v and reported error %v, want reported cause", err, reported)
 	}
 }
 
