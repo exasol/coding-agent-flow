@@ -21,6 +21,9 @@ const globalFolder = "global"
 // fileSystemFolder holds the file access to the Target Project that the adapters of all domains share.
 const fileSystemFolder = globalFolder + "/filesystem"
 
+// cliFolder holds the command line interface. It receives the services of all domains from the root package.
+const cliFolder = "cli"
+
 // layerFolders maps each layer of a domain to its folder pattern. The suffix "..." matches the folder package and its sub-packages.
 var layerFolders = map[string]string{
 	"Domain":  "domain...",
@@ -74,6 +77,7 @@ func architecture(t *testing.T) archunit.Architecture {
 			archunit.ArchLayer("Global", internalPackage+globalFolder),
 			archunit.ArchLayer("Global File System", internalPackage+fileSystemFolder))
 	}
+	layers = append(layers, archunit.ArchLayer("CLI", internalPackage+cliFolder))
 	return archunit.ArchUnit(layers...)
 }
 
@@ -137,6 +141,29 @@ func TestOnlyAdaptersUseTheFileSystem(t *testing.T) {
 		for _, path := range importsOf(t, file) {
 			if isInputOutput(path) {
 				t.Errorf("%s imports %s, which the Global layer avoids", file, path)
+			}
+		}
+	}
+}
+
+// TestCLIAvoidsServicesAndTheFileSystem checks with archunit that the CLI avoids the services of all domains and the
+// Global File System, and with go/parser that the CLI avoids os and net.
+func TestCLIAvoidsServicesAndTheFileSystem(t *testing.T) {
+	arch := architecture(t)
+	if len(archunit.Layers("CLI").Packages().Objects()) == 0 {
+		t.Fatal("layer CLI selects no packages")
+	}
+	forbidden := []string{"Global File System"}
+	for _, domain := range domains(t) {
+		forbidden = append(forbidden, layer(domain, "Service"))
+	}
+	if err := arch.Validate(archunit.Layers("CLI").ShouldNotRefer(archunit.Layers(forbidden...))); err != nil {
+		t.Errorf("CLI uses a service or the Global File System: %v", err)
+	}
+	for _, file := range goFiles(t, cliFolder) {
+		for _, path := range importsOf(t, file) {
+			if isInputOutput(path) {
+				t.Errorf("%s imports %s, which the CLI avoids", file, path)
 			}
 		}
 	}

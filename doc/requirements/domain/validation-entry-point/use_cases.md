@@ -37,3 +37,9 @@ Scenarios: [Agent Turn Validator](../../scenarios/validation-entry-point/agent-t
 CAF keeps no state between Stop Hook calls. It learns about earlier calls in the same Agent Turn only from the Continuation Active flag of the Stop Event. The coding agent sets this flag when any Stop Hook continued the turn, so CAF cannot tell its own Continuation Request from that of another Stop Hook and treats both the same. When Continuation Active is set, the Agent Continuation Limiter still runs the Agent Turn Validator and returns `end_turn` for every Validation Report and every Validation Runner error, with the same reason. This bounds the Agent Turn at one Continuation Request.
 
 Scenarios: [Agent Continuation Limiter](../../scenarios/validation-entry-point/agent-continuation-limit/agent-continuation-limiter/)
+
+## Target Project Finder
+
+The CAF Caller starts `caf validate` in a directory of the Target Project. The Target Project Finder returns the nearest directory from there up to the filesystem root that contains `.caf.yaml`, or reports that there is none.
+
+Scenarios: [Target Project Finder](../../scenarios/validation-entry-point/target-project-discovery/target-project-finder/)

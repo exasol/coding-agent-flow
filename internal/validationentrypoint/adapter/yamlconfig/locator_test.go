@@ -1,0 +1,92 @@
+package yamlconfig
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/exasol/coding-agent-flow/internal/global"
+)
+
+func writeConfiguration(t *testing.T, root string) {
+	t.Helper()
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, FileName), []byte("version: 1\nvalidators: [oft-tracing-validator]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func mkdir(t *testing.T, path string) string {
+	t.Helper()
+	if err := os.MkdirAll(path, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func resolved(t *testing.T, path string) string {
+	t.Helper()
+	result, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return result
+}
+
+// [utest -> dsn~validation-command~1]
+func TestLocatorFindsTheNearestConfigurationFromANestedDirectory(t *testing.T) {
+	outer := t.TempDir()
+	writeConfiguration(t, outer)
+	inner := filepath.Join(outer, "project")
+	writeConfiguration(t, inner)
+	nested := mkdir(t, filepath.Join(inner, "nested", "directory"))
+
+	targetProject, found, err := Locator{}.Locate(global.NewTargetProject(nested))
+
+	if err != nil || !found || targetProject.Path() != resolved(t, inner) {
+		t.Fatalf("got %q, %t, %v, want %q", targetProject.Path(), found, err, inner)
+	}
+}
+
+// [utest -> dsn~validation-command~1]
+func TestLocatorFindsTheConfigurationFromASymlinkedDirectory(t *testing.T) {
+	root := t.TempDir()
+	writeConfiguration(t, root)
+	nested := mkdir(t, filepath.Join(root, "nested"))
+	link := filepath.Join(t.TempDir(), "checkout")
+	if err := os.Symlink(nested, link); err != nil {
+		t.Skipf("create directory symlink: %v", err)
+	}
+
+	targetProject, found, err := Locator{}.Locate(global.NewTargetProject(link))
+
+	if err != nil || !found || targetProject.Path() != resolved(t, root) {
+		t.Fatalf("got %q, %t, %v, want %q", targetProject.Path(), found, err, root)
+	}
+}
+
+// [utest -> dsn~validation-command~1]
+func TestLocatorReportsAMissingConfiguration(t *testing.T) {
+	targetProject, found, err := Locator{}.Locate(global.NewTargetProject(t.TempDir()))
+
+	if err != nil || found || targetProject.Path() != "" {
+		t.Fatalf("got %q, %t, %v, want not found", targetProject.Path(), found, err)
+	}
+}
+
+// [utest -> dsn~validation-command~1]
+func TestLocatorAppliesTheSharedTargetProjectRules(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	_, found, err := Locator{}.Locate(global.NewTargetProject(file))
+
+	if err == nil || found || !strings.Contains(err.Error(), "E-CAF-13") {
+		t.Fatalf("got %t, %v, want E-CAF-13", found, err)
+	}
+}

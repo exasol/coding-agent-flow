@@ -5,8 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -25,6 +23,23 @@ type fakeValidationRunner struct {
 func (runner *fakeValidationRunner) Run(_ context.Context, target global.TargetProject) (domain.ValidationReport, error) {
 	runner.target = target.Path()
 	return runner.report, runner.err
+}
+
+type fakeTargetProjectFinder struct {
+	root  string
+	found bool
+	err   error
+	start string
+}
+
+func (finder *fakeTargetProjectFinder) Find(start global.TargetProject) (global.TargetProject, bool, error) {
+	finder.start = start.Path()
+	return global.NewTargetProject(finder.root), finder.found, finder.err
+}
+
+// projectFinder finds the Target Project root from every directory.
+func projectFinder() *fakeTargetProjectFinder {
+	return &fakeTargetProjectFinder{root: "/project", found: true}
 }
 
 type fakeAgentTurnValidator struct {
@@ -50,10 +65,9 @@ func TestRunCIWritesReportAndMapsOverallStatusToExitCode(t *testing.T) {
 		"finding":        {domain.Finding, exitFinding},
 		"tool failure":   {domain.ToolFailure, exitToolFailure},
 	} {
-		root := projectWithConfiguration(t)
 		runner := &fakeValidationRunner{report: report(test.status)}
 
-		exit, stdout, stderr := run(t, []string{"validate"}, "", root, runner, &fakeAgentTurnValidator{})
+		exit, stdout, stderr := run(t, []string{"validate"}, "", "/project", projectFinder(), runner, &fakeAgentTurnValidator{})
 
 		if exit != test.exit || stderr != "" || !strings.Contains(stdout, `"status":"`+string(test.status)+`"`) {
 			t.Errorf("%s: got exit %d, stdout %q, stderr %q", name, exit, stdout, stderr)
@@ -61,35 +75,29 @@ func TestRunCIWritesReportAndMapsOverallStatusToExitCode(t *testing.T) {
 	}
 }
 
-// [utest -> req~target-project-discovery~1]
-func TestRunCIDiscoversNearestConfigurationFromNestedDirectory(t *testing.T) {
-	outer := projectWithConfiguration(t)
-	inner := filepath.Join(outer, "project")
-	writeConfiguration(t, inner)
-	nested := filepath.Join(inner, "nested", "directory")
-	if err := os.MkdirAll(nested, 0o755); err != nil {
-		t.Fatal(err)
-	}
+// [utest -> dsn~validation-command~1]
+func TestRunCIValidatesTheTargetProjectFoundFromTheWorkingDirectory(t *testing.T) {
+	finder := projectFinder()
 	runner := &fakeValidationRunner{report: report(domain.Pass)}
 
-	exit, _, stderr := run(t, []string{"validate"}, "", nested, runner, &fakeAgentTurnValidator{})
+	exit, _, stderr := run(t, []string{"validate"}, "", "/project/nested", finder, runner, &fakeAgentTurnValidator{})
 
-	if exit != exitSuccess || stderr != "" || runner.target != inner {
-		t.Fatalf("got exit %d, target %q, stderr %q", exit, runner.target, stderr)
+	if exit != exitSuccess || stderr != "" || finder.start != "/project/nested" || runner.target != "/project" {
+		t.Fatalf("got exit %d, start %q, target %q, stderr %q", exit, finder.start, runner.target, stderr)
 	}
 }
 
 // [utest -> dsn~validation-command-output~1]
 func TestRunCIReportsConfigurationAndDiscoveryErrorsOnStandardError(t *testing.T) {
 	for name, test := range map[string]struct {
-		root   string
+		finder *fakeTargetProjectFinder
 		runner *fakeValidationRunner
 		code   string
 	}{
-		"missing configuration": {t.TempDir(), &fakeValidationRunner{}, targetProjectErrorCode},
-		"invalid configuration": {projectWithConfiguration(t), &fakeValidationRunner{err: exaerror.New("E-CAF-6").Message("Invalid configuration.")}, "E-CAF-6"},
+		"missing configuration": {&fakeTargetProjectFinder{}, &fakeValidationRunner{}, targetProjectErrorCode},
+		"invalid configuration": {projectFinder(), &fakeValidationRunner{err: exaerror.New("E-CAF-6").Message("Invalid configuration.")}, "E-CAF-6"},
 	} {
-		exit, stdout, stderr := run(t, []string{"validate"}, "", test.root, test.runner, &fakeAgentTurnValidator{})
+		exit, stdout, stderr := run(t, []string{"validate"}, "", "/project", test.finder, test.runner, &fakeAgentTurnValidator{})
 
 		if exit != exitToolFailure || stdout != "" || !strings.Contains(stderr, test.code) {
 			t.Errorf("%s: got exit %d, stdout %q, stderr %q", name, exit, stdout, stderr)
@@ -97,62 +105,35 @@ func TestRunCIReportsConfigurationAndDiscoveryErrorsOnStandardError(t *testing.T
 	}
 }
 
-func TestRunCIReportsInvalidWorkingDirectoryUsingSharedTargetProjectRules(t *testing.T) {
-	file := filepath.Join(t.TempDir(), "file")
-	if err := os.WriteFile(file, nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
+func TestRunCIReportsTheTargetProjectFinderError(t *testing.T) {
+	finder := &fakeTargetProjectFinder{err: exaerror.New("E-CAF-13").Message("The Target Project Path is no directory.")}
 
-	exit, stdout, stderr := run(t, []string{"validate"}, "", file, &fakeValidationRunner{}, &fakeAgentTurnValidator{})
+	exit, stdout, stderr := run(t, []string{"validate"}, "", "/file", finder, &fakeValidationRunner{}, &fakeAgentTurnValidator{})
 
 	if exit != exitToolFailure || stdout != "" || !strings.Contains(stderr, targetProjectErrorCode) || !strings.Contains(stderr, "E-CAF-13") {
-		t.Fatalf("got exit %d, stdout %q, stderr %q; want the shared Target Project path error", exit, stdout, stderr)
-	}
-}
-
-func TestRunCIDiscoversConfigurationFromSymlinkedDirectory(t *testing.T) {
-	root := projectWithConfiguration(t)
-	nested := filepath.Join(root, "nested")
-	if err := os.Mkdir(nested, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	link := filepath.Join(t.TempDir(), "checkout")
-	if err := os.Symlink(nested, link); err != nil {
-		t.Skipf("create directory symlink: %v", err)
-	}
-	runner := &fakeValidationRunner{report: report(domain.Pass)}
-
-	exit, _, stderr := run(t, []string{"validate"}, "", link, runner, &fakeAgentTurnValidator{})
-
-	if exit != exitSuccess || stderr != "" || runner.target != root {
-		t.Fatalf("got exit %d, target %q, stderr %q", exit, runner.target, stderr)
+		t.Fatalf("got exit %d, stdout %q, stderr %q; want the Target Project Finder error", exit, stdout, stderr)
 	}
 }
 
 func TestRunCodexMapsTurnDecisionAndDiscoveredTargetProject(t *testing.T) {
 	// [utest -> dsn~stop-hook-call~1]
-	root := projectWithConfiguration(t)
-	nested := filepath.Join(root, "nested")
-	if err := os.Mkdir(nested, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	finder := projectFinder()
 	finding := report(domain.Finding)
 	turnValidator := &fakeAgentTurnValidator{decision: decision(finding, false)}
 
-	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput(nested, false), root, &fakeValidationRunner{}, turnValidator)
+	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput("/project/nested", false), "/other", finder, &fakeValidationRunner{}, turnValidator)
 
-	if exit != exitSuccess || stderr != "" || turnValidator.event.TargetProject().Path() != root {
-		t.Fatalf("got exit %d, target %q, stderr %q", exit, turnValidator.event.TargetProject().Path(), stderr)
+	if exit != exitSuccess || stderr != "" || finder.start != "/project/nested" || turnValidator.event.TargetProject().Path() != "/project" {
+		t.Fatalf("got exit %d, start %q, target %q, stderr %q", exit, finder.start, turnValidator.event.TargetProject().Path(), stderr)
 	}
 	assertJSON(t, `{"decision":"block","reason":"CAF validation reports problems:\n- check: finding CODE"}`, stdout)
 }
 
 func TestRunCodexLetsAgentStopAfterContinuationAndShowsRemainingProblems(t *testing.T) {
-	root := projectWithConfiguration(t)
 	finding := report(domain.Finding)
 	turnValidator := &fakeAgentTurnValidator{decision: decision(finding, true)}
 
-	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput(root, true), root, &fakeValidationRunner{}, turnValidator)
+	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput("/project", true), "/project", projectFinder(), &fakeValidationRunner{}, turnValidator)
 
 	if exit != exitSuccess || stderr != "" {
 		t.Fatalf("got exit %d, stderr %q", exit, stderr)
@@ -161,7 +142,7 @@ func TestRunCodexLetsAgentStopAfterContinuationAndShowsRemainingProblems(t *test
 }
 
 func TestRunCodexLetsAgentStopForInvalidInput(t *testing.T) {
-	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, `{`, t.TempDir(), &fakeValidationRunner{}, &fakeAgentTurnValidator{})
+	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, `{`, "/project", projectFinder(), &fakeValidationRunner{}, &fakeAgentTurnValidator{})
 
 	if exit != exitSuccess || !strings.Contains(stderr, "E-CAF-15") {
 		t.Fatalf("got exit %d, stderr %q", exit, stderr)
@@ -170,15 +151,26 @@ func TestRunCodexLetsAgentStopForInvalidInput(t *testing.T) {
 }
 
 func TestRunCodexLetsAgentStopWhenProjectIsNotConfigured(t *testing.T) {
-	root := t.TempDir()
 	turnValidator := &fakeAgentTurnValidator{}
 
-	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput(root, false), root, &fakeValidationRunner{}, turnValidator)
+	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput("/directory", false), "/directory", &fakeTargetProjectFinder{}, &fakeValidationRunner{}, turnValidator)
 
 	if exit != exitSuccess || stderr != "" || turnValidator.event.TargetProject().Path() != "" {
 		t.Fatalf("got exit %d, event target %q, stderr %q", exit, turnValidator.event.TargetProject().Path(), stderr)
 	}
 	assertJSON(t, `{}`, stdout)
+}
+
+func TestRunCodexReportsTheTargetProjectFinderError(t *testing.T) {
+	finder := &fakeTargetProjectFinder{err: exaerror.New("E-CAF-13").Message("The Target Project Path is missing.")}
+	turnValidator := &fakeAgentTurnValidator{}
+
+	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput("/missing", false), "/missing", finder, &fakeValidationRunner{}, turnValidator)
+
+	if exit != exitSuccess || !strings.Contains(stderr, targetProjectErrorCode) || !strings.Contains(stderr, "E-CAF-13") || turnValidator.event.TargetProject().Path() != "" {
+		t.Fatalf("got exit %d, event target %q, stderr %q", exit, turnValidator.event.TargetProject().Path(), stderr)
+	}
+	assertJSON(t, `{"decision":"block","reason":"CAF could not run the validations: E-CAF-14."}`, stdout)
 }
 
 // [utest -> dsn~validation-command~1]
@@ -196,7 +188,7 @@ func TestRunRejectsInvalidCommandInput(t *testing.T) {
 		{"unknown agent", []string{"validate", "--agent", "unknown"}, "expected codex"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			exit, stdout, stderr := run(t, test.arguments, "", t.TempDir(), &fakeValidationRunner{}, &fakeAgentTurnValidator{})
+			exit, stdout, stderr := run(t, test.arguments, "", "/project", projectFinder(), &fakeValidationRunner{}, &fakeAgentTurnValidator{})
 
 			if exit != exitToolFailure || stdout != "" || !strings.Contains(stderr, test.wantStderr) {
 				t.Fatalf("got exit %d, stdout %q, stderr %q; want stderr containing %q", exit, stdout, stderr, test.wantStderr)
@@ -206,10 +198,9 @@ func TestRunRejectsInvalidCommandInput(t *testing.T) {
 }
 
 func TestRunCodexReportsTurnValidationError(t *testing.T) {
-	root := projectWithConfiguration(t)
 	turnValidator := &fakeAgentTurnValidator{err: errors.New("validation interrupted")}
 
-	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput(root, false), root, &fakeValidationRunner{}, turnValidator)
+	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput("/project", false), "/project", projectFinder(), &fakeValidationRunner{}, turnValidator)
 
 	if exit != exitSuccess || !strings.Contains(stderr, "could not validate") {
 		t.Fatalf("got exit %d, stderr %q", exit, stderr)
@@ -218,11 +209,10 @@ func TestRunCodexReportsTurnValidationError(t *testing.T) {
 }
 
 func TestRunCodexReturnsToolFailureWhenResponseCannotBeWritten(t *testing.T) {
-	root := projectWithConfiguration(t)
 	turnValidator := &fakeAgentTurnValidator{decision: decision(report(domain.Pass), false)}
 	stderr := &bytes.Buffer{}
-	exit := Run(context.Background(), []string{"validate", "--agent", "codex"}, strings.NewReader(codexInput(root, false)), failingWriter{}, stderr,
-		func() (string, error) { return root, nil }, &fakeValidationRunner{}, turnValidator)
+	exit := Run(context.Background(), []string{"validate", "--agent", "codex"}, strings.NewReader(codexInput("/project", false)), failingWriter{}, stderr,
+		func() (string, error) { return "/project", nil }, projectFinder(), &fakeValidationRunner{}, turnValidator)
 
 	if exit != exitToolFailure || !strings.Contains(stderr.String(), "could not encode") {
 		t.Fatalf("got exit %d, stderr %q", exit, stderr.String())
@@ -242,29 +232,14 @@ func decision(report domain.ValidationReport, continuationActive bool) domain.Tu
 	return domain.NewTurnDecision(event, report, []string{"check"})
 }
 
-func run(t *testing.T, args []string, input, workingDirectory string, runner validationRunner, turnValidator agentTurnValidator) (int, string, string) {
+func run(t *testing.T, args []string, input, workingDirectory string, finder targetProjectFinder, runner validationRunner,
+	turnValidator agentTurnValidator,
+) (int, string, string) {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	exit := Run(context.Background(), args, strings.NewReader(input), &stdout, &stderr,
-		func() (string, error) { return workingDirectory, nil }, runner, turnValidator)
+		func() (string, error) { return workingDirectory, nil }, finder, runner, turnValidator)
 	return exit, stdout.String(), stderr.String()
-}
-
-func projectWithConfiguration(t *testing.T) string {
-	t.Helper()
-	root := t.TempDir()
-	writeConfiguration(t, root)
-	return root
-}
-
-func writeConfiguration(t *testing.T, root string) {
-	t.Helper()
-	if err := os.MkdirAll(root, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(root, ".caf.yaml"), []byte("version: 1\nvalidators: [oft-tracing-validator]\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func codexInput(cwd string, continuation bool) string {
