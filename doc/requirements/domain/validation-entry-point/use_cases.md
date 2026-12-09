@@ -40,6 +40,6 @@ Scenarios: [Agent Continuation Limiter](../../scenarios/validation-entry-point/a
 
 ## Target Project Finder
 
-The CAF Caller starts `caf validate` in a directory of the Target Project. The Target Project Finder returns the nearest directory from there up to the filesystem root that contains `.caf.yaml`, or reports that there is none.
+The CAF Caller starts `caf validate` in a Start Directory. The Target Project Finder returns the nearest directory from the Start Directory up to the filesystem root that contains `.caf.yaml`, or reports that there is none.
 
 Scenarios: [Target Project Finder](../../scenarios/validation-entry-point/target-project-discovery/target-project-finder/)
