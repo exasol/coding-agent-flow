@@ -23,7 +23,7 @@ var _ port.TargetProjectLocator = Locator{}
 // up to the filesystem root that holds .caf.yaml.
 func (locator Locator) Locate(start domain.StartDirectory) (global.TargetProject, bool, error) {
 	// [impl -> dsn~validation-command~1]
-	directory, err := filesystem.ResolvePath(start.Path())
+	directory, err := filesystem.ResolveStartDirectory(start.Path())
 	if err != nil {
 		return global.TargetProject{}, false, err
 	}

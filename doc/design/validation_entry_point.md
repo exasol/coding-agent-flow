@@ -35,7 +35,7 @@ Rationale: The reason becomes the hook response and the agent prompt, and a `.ca
 
 `dsn~validation-command~1`
 
-`caf validate` resolves the working directory with the shared Target Project filesystem rules, finds the Target Project root from that directory, runs the Validation Runner, and writes the `ValidationReport`. `caf validate --agent codex` runs the Agent Turn Validator as `dsn~stop-hook-call~1` describes. The command accepts no project path, validation selection, or tool option, and reports unknown commands, arguments, and agent values as usage errors.
+`caf validate` resolves the working directory with the shared Target Project filesystem rules, finds the Target Project root from that directory, runs the Validation Runner, and writes the `ValidationReport`. A bad working directory fails with `E-CAF-17`. `caf validate --agent codex` runs the Agent Turn Validator as `dsn~stop-hook-call~1` describes. The command accepts no project path, validation selection, or tool option, and reports unknown commands, arguments, and agent values as usage errors.
 
 Covers:
 

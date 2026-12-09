@@ -106,11 +106,11 @@ func TestRunCIReportsConfigurationAndDiscoveryErrorsOnStandardError(t *testing.T
 }
 
 func TestRunCIReportsTheTargetProjectFinderError(t *testing.T) {
-	finder := &fakeTargetProjectFinder{err: exaerror.New("E-CAF-13").Message("The Target Project Path is no directory.")}
+	finder := &fakeTargetProjectFinder{err: exaerror.New("E-CAF-17").Message("The Start Directory is no directory.")}
 
 	exit, stdout, stderr := run(t, []string{"validate"}, "", "/file", finder, &fakeValidationRunner{}, &fakeAgentTurnValidator{})
 
-	if exit != exitToolFailure || stdout != "" || !strings.Contains(stderr, targetProjectErrorCode) || !strings.Contains(stderr, "E-CAF-13") {
+	if exit != exitToolFailure || stdout != "" || !strings.Contains(stderr, targetProjectErrorCode) || !strings.Contains(stderr, "E-CAF-17") {
 		t.Fatalf("got exit %d, stdout %q, stderr %q; want the Target Project Finder error", exit, stdout, stderr)
 	}
 }
@@ -162,19 +162,19 @@ func TestRunCodexLetsAgentStopWhenProjectIsNotConfigured(t *testing.T) {
 }
 
 func TestRunCodexReportsTheTargetProjectFinderError(t *testing.T) {
-	finder := &fakeTargetProjectFinder{err: exaerror.New("E-CAF-13").Message("The Target Project Path is missing.")}
+	finder := &fakeTargetProjectFinder{err: exaerror.New("E-CAF-17").Message("The Start Directory is missing.")}
 	turnValidator := &fakeAgentTurnValidator{}
 
 	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput("/missing", false), "/missing", finder, &fakeValidationRunner{}, turnValidator)
 
-	if exit != exitSuccess || !strings.Contains(stderr, targetProjectErrorCode) || !strings.Contains(stderr, "E-CAF-13") || turnValidator.event.TargetProject().Path() != "" {
+	if exit != exitSuccess || !strings.Contains(stderr, targetProjectErrorCode) || !strings.Contains(stderr, "E-CAF-17") || turnValidator.event.TargetProject().Path() != "" {
 		t.Fatalf("got exit %d, event target %q, stderr %q", exit, turnValidator.event.TargetProject().Path(), stderr)
 	}
 	assertJSON(t, `{"decision":"block","reason":"CAF could not run the validations: E-CAF-14."}`, stdout)
 }
 
 func TestRunCodexLetsAgentStopOnTheTargetProjectFinderErrorWhenContinuationIsActive(t *testing.T) {
-	finder := &fakeTargetProjectFinder{err: exaerror.New("E-CAF-13").Message("The Target Project Path is missing.")}
+	finder := &fakeTargetProjectFinder{err: exaerror.New("E-CAF-17").Message("The Start Directory is missing.")}
 
 	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput("/missing", true), "/missing", finder, &fakeValidationRunner{}, &fakeAgentTurnValidator{})
 

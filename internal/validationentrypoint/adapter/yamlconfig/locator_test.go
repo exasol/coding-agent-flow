@@ -93,7 +93,7 @@ func TestLocatorAppliesTheSharedTargetProjectRules(t *testing.T) {
 
 	_, found, err := Locator{}.Locate(domain.NewStartDirectory(file))
 
-	if err == nil || found || !strings.Contains(err.Error(), "E-CAF-13") {
-		t.Fatalf("got %t, %v, want E-CAF-13", found, err)
+	if err == nil || found || !strings.Contains(err.Error(), "E-CAF-17") {
+		t.Fatalf("got %t, %v, want E-CAF-17", found, err)
 	}
 }
