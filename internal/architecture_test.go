@@ -82,7 +82,7 @@ func architecture(t *testing.T) archunit.Architecture {
 	if hasGlobal() {
 		layers = append(layers,
 			archunit.ArchLayer("Global", internalPackage+globalFolder),
-			archunit.ArchLayer("Global File System", internalPackage+fileSystemFolder))
+			archunit.ArchLayer("Global File System", internalPackage+fileSystemFolder+"..."))
 	}
 	layers = append(layers, archunit.ArchLayer("CLI", internalPackage+cliFolder+"..."))
 	return archunit.ArchUnit(layers...)
@@ -150,8 +150,10 @@ func TestOnlyAdaptersUseTheFileSystem(t *testing.T) {
 			slices.ContainsFunc(adapterFolders, func(folder string) bool { return isInFolder(relative, folder) }) {
 			continue
 		}
-		if slices.Contains(importsOf(t, file), internalPackage+fileSystemFolder) {
-			t.Errorf("%s imports %s, which only adapters may use", relative, internalPackage+fileSystemFolder)
+		for _, path := range importsOf(t, file) {
+			if isGlobalFileSystem(path) {
+				t.Errorf("%s imports %s, which only adapters may use", relative, path)
+			}
 		}
 	}
 	entries, err := os.ReadDir(globalFolder)
@@ -255,6 +257,12 @@ func TestInnerLayersAvoidInputOutput(t *testing.T) {
 // isInputOutput reports whether the import path is os or net, or one of their sub-packages, such as os/exec.
 func isInputOutput(path string) bool {
 	return slices.ContainsFunc([]string{"os", "net"}, func(prefix string) bool { return path == prefix || strings.HasPrefix(path, prefix+"/") })
+}
+
+// isGlobalFileSystem reports whether the import path is the Global File System or one of its sub-packages.
+func isGlobalFileSystem(path string) bool {
+	base := internalPackage + fileSystemFolder
+	return path == base || strings.HasPrefix(path, base+"/")
 }
 
 // isInFolder reports whether the slash- or OS-separated path lies in the folder or one of its sub-folders.
