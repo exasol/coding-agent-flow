@@ -18,6 +18,12 @@ type Locator struct {
 
 var _ port.TargetProjectLocator = Locator{}
 
+// NewBoundedLocator creates a Locator that searches from a directory up to boundary, an absolute directory without
+// symbolic links. Tests use it to keep .caf.yaml files outside their fixture out of the search.
+func NewBoundedLocator(boundary string) Locator {
+	return Locator{boundary: boundary}
+}
+
 // Locate resolves start with the shared Target Project filesystem rules and returns the nearest directory from there
 // up to the filesystem root that holds .caf.yaml.
 func (locator Locator) Locate(start global.TargetProject) (global.TargetProject, bool, error) {

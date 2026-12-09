@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	codingagentflow "github.com/exasol/coding-agent-flow"
+	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/yamlconfig"
+	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/application/service"
 	"github.com/exasol/coding-agent-flow/test/acceptance"
 )
 
@@ -78,7 +80,9 @@ func Configurations(directories ...string) []acceptance.File {
 	return files
 }
 
-// Find runs the Target Project Finder from start, a slash-separated directory of a fixture with one or more files.
+// Find runs the Target Project Finder from start, a slash-separated directory of a fixture with one or more files. The
+// search stops at the directory of the fixture, so a .caf.yaml above it, such as one on the machine that runs the test,
+// stays out of the search.
 func Find(t *testing.T, files []acceptance.File, start string, then func(FoundTargetProject) error) {
 	t.Helper()
 	var directory string
@@ -96,7 +100,7 @@ func Find(t *testing.T, files []acceptance.File, start string, then func(FoundTa
 		return codingagentflow.NewTargetProject(startDirectory)
 	}
 	find := func(_ context.Context, start codingagentflow.TargetProject) (FoundTargetProject, error) {
-		targetProject, found, err := codingagentflow.NewTargetProjectFinder().Find(start)
+		targetProject, found, err := service.NewTargetProjectFinder(yamlconfig.NewBoundedLocator(directory)).Find(start)
 		if err != nil || !found {
 			return FoundTargetProject{}, err
 		}
