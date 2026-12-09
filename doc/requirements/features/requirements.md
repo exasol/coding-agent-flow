@@ -4,7 +4,7 @@
 
 `req~oft-tracing-validation~2`
 
-CAF validates the OFT Specification Items in the Target Project and returns the OFT Validation response `{"valid":true}` when their tracing is valid, and `{"valid":false}` otherwise.
+CAF validates the tracing of the OFT Specification Items in the Target Project, from the specification documents to the coverage tags in the source code, and returns the OFT Validation response `{"valid":true}` when the tracing is valid, and `{"valid":false}` otherwise.
 
 Covers:
 
