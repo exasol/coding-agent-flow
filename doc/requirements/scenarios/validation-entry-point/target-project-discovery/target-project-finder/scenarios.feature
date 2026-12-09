@@ -27,3 +27,11 @@ Feature: Target Project Finder
     And the caller starts CAF in `nested`
     When the caller finds the Target Project
     Then the Target Project Finder response reports no Target Project
+
+  @id:scn~target-project-finder_missing-start-directory~1
+  # Covers: req~target-project-discovery~2
+  # Needs: at
+  Scenario: Report a missing Start Directory
+    Given the caller starts CAF in a missing directory
+    When the caller finds the Target Project
+    Then the Target Project Finder returns `E-CAF-17` with the Start Directory

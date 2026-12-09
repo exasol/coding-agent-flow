@@ -1,8 +1,11 @@
 package yamlconfig
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+
+	exaerror "github.com/exasol/error-reporting-go"
 
 	"github.com/exasol/coding-agent-flow/internal/global"
 	"github.com/exasol/coding-agent-flow/internal/global/filesystem"
@@ -23,9 +26,9 @@ var _ port.TargetProjectLocator = Locator{}
 // up to the filesystem root that holds .caf.yaml.
 func (locator Locator) Locate(start domain.StartDirectory) (global.TargetProject, bool, error) {
 	// [impl -> dsn~validation-command~1]
-	directory, err := filesystem.ResolveStartDirectory(start.Path())
+	directory, err := filesystem.ResolvePath(start.Path())
 	if err != nil {
-		return global.TargetProject{}, false, err
+		return global.TargetProject{}, false, startDirectoryError(err)
 	}
 	for {
 		_, err := os.Lstat(filepath.Join(directory, FileName))
@@ -41,4 +44,17 @@ func (locator Locator) Locate(start domain.StartDirectory) (global.TargetProject
 		}
 		directory = parent
 	}
+}
+
+// Gives a problem of the Start Directory its own error code.
+func startDirectoryError(err error) error {
+	var problem *filesystem.PathProblem
+	if !errors.As(err, &problem) {
+		return err
+	}
+	return exaerror.New("E-CAF-17").
+		Message("The Start Directory {{path}} {{problem|uq}}.").
+		Parameter("path", problem.Path).
+		Parameter("problem", problem.Kind).
+		Mitigation("Start CAF in a readable directory.")
 }

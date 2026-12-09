@@ -138,6 +138,33 @@ func ExpectNoTargetProject(response FoundTargetProject) error {
 	return acceptance.Expect("found", false, response.Found)
 }
 
+// The error of the Target Project Finder and the Start Directory of the search.
+type FailedSearch struct {
+	Start string
+	Err   error
+}
+
+// Runs the Target Project Finder from a Start Directory that does not exist.
+func FindFromMissingDirectory(t *testing.T, then func(FailedSearch) error) {
+	t.Helper()
+	given := func(t *testing.T, _ []acceptance.File) codingagentflow.StartDirectory {
+		return codingagentflow.NewStartDirectory(filepath.Join(t.TempDir(), "missing"))
+	}
+	find := func(_ context.Context, start codingagentflow.StartDirectory) (FailedSearch, error) {
+		_, _, err := codingagentflow.NewTargetProjectFinder().Find(start)
+		return FailedSearch{Start: start.Path(), Err: err}, nil
+	}
+	acceptance.Run(t, nil, given, find, then)
+}
+
+// Checks that the Target Project Finder returned E-CAF-17 with the Start Directory.
+func ExpectStartDirectoryError(search FailedSearch) error {
+	if search.Err == nil || !strings.Contains(search.Err.Error(), "E-CAF-17") || !strings.Contains(search.Err.Error(), search.Start) {
+		return fmt.Errorf("error: got %v, want E-CAF-17 with %s", search.Err, search.Start)
+	}
+	return nil
+}
+
 // ExpectDecision checks the action of a TurnDecision and that its reason contains the text.
 func ExpectDecision(action codingagentflow.TurnAction, reason string) func(codingagentflow.TurnDecision) error {
 	return func(decision codingagentflow.TurnDecision) error {

@@ -23,3 +23,8 @@ func TestTargetProjectFinder_noTargetProject(t *testing.T) {
 	validationentrypoint.Find(t, validationentrypoint.Configurations(), "nested",
 		validationentrypoint.ExpectNoTargetProject)
 }
+
+// [at -> scn~target-project-finder_missing-start-directory~1]
+func TestTargetProjectFinder_missingStartDirectory(t *testing.T) {
+	validationentrypoint.FindFromMissingDirectory(t, validationentrypoint.ExpectStartDirectoryError)
+}
