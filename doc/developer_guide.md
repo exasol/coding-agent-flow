@@ -163,7 +163,10 @@ func NewOFTTracingValidator() OFTTracingValidator {
 
 ## Acceptance Tests
 
-Acceptance tests are Go integration tests. Each test writes a Target Project to a temporary directory, calls a use case through the public API, and checks the response. The Gherkin scenarios in `doc/requirements/scenarios/` describe the use cases, and OFT traces each scenario `@id` to the `[at -> ...]` marker of its test.
+Acceptance tests prove the Gherkin scenarios in `doc/requirements/scenarios/`. OFT traces each scenario `@id` to the `[at -> ...]` marker of its test. There are two kinds:
+
+* A use-case test is a Go integration test. It writes a Target Project to a temporary directory, calls the use case through the public API, and checks the response.
+* A domain-class test proves a business rule of one domain class, described in `doc/requirements/scenarios/<domain>/domain/<domain_class>.feature`. It calls the domain class in `internal/<domain>/domain/` directly, without services or adapters, because the public API doesn't expose the domain class.
 
 Run the acceptance tests with `go test ./test/acceptance/...`. CI runs every acceptance test and fails for a build constraint in `test/acceptance/`.
 
@@ -179,9 +182,17 @@ Run the acceptance tests with `go test ./test/acceptance/...`. CI runs every acc
 
 ### Adding an Acceptance Test
 
+For a use case:
+
 1. Add the scenario with its `@id` to the `scenarios.feature` of the use case in `doc/requirements/scenarios/`.
 2. Add a test function with the marker `// [at -> <scenario id>]` to a test file in the folder of the use case.
 3. Build the Target Project files with the helpers of the domain fixture, call the use case, and check the response with an `expect...` function.
+
+For a domain class:
+
+1. Add the scenario with its `@id` to `doc/requirements/scenarios/<domain>/domain/<domain_class>.feature`.
+2. Add one test case per row of its Examples table to `test/acceptance/<domain>/domain/<domain_class>_test.go`, each with the marker `// [at -> <scenario id>]`.
+3. Create the domain class, call the rule, and check the result.
 
 ### Failing Test
 
