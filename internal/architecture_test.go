@@ -21,6 +21,13 @@ const globalFolder = "global"
 // fileSystemFolder holds the file access to the Target Project that the adapters of all domains share.
 const fileSystemFolder = globalFolder + "/filesystem"
 
+// moduleRoot is the folder of go.mod, seen from internal, where go test runs this file.
+const moduleRoot = ".."
+
+// testFolder holds the acceptance tests and their fixtures, seen from the module root. It is test code, so the
+// production rules skip it.
+const testFolder = "test"
+
 // cliFolder holds the command line interface. It receives the services of all domains from the root package. The CLI layer selects it and its sub-packages.
 const cliFolder = "cli"
 
@@ -119,21 +126,33 @@ func TestLayersDependInward(t *testing.T) {
 	}
 }
 
-// TestOnlyAdaptersUseTheFileSystem checks with archunit that the domain, the port, and the service of each domain and the
-// Global layer avoid the Global File System layer, and with go/parser that the Global layer avoids os and net.
+// TestOnlyAdaptersUseTheFileSystem checks with go/parser that among the production files of the module only the adapters
+// of the domains import the Global File System, and that the Global layer avoids os and net. It reads every non-test Go
+// file of the module apart from the acceptance test fixtures in the test folder, so the root package, cmd, and the CLI
+// are covered as well as the domain layers.
 //
 // [utest -> constr~file-system-in-adapters~1]
 func TestOnlyAdaptersUseTheFileSystem(t *testing.T) {
-	arch := architecture(t)
+	architecture(t)
 	if len(archunit.Layers("Global File System").Packages().Objects()) == 0 {
 		t.Fatal("layer Global File System selects no packages")
 	}
-	inner := []string{"Global"}
+	adapterFolders := make([]string, 0, len(domains(t)))
 	for _, domain := range domains(t) {
-		inner = append(inner, layer(domain, "Domain"), layer(domain, "Port"), layer(domain, "Service"))
+		adapterFolders = append(adapterFolders, filepath.Join("internal", domain, "adapter"))
 	}
-	if err := arch.Validate(archunit.Layers(inner...).ShouldNotRefer(archunit.Layers("Global File System"))); err != nil {
-		t.Errorf("inner layers use the Global File System: %v", err)
+	for _, file := range goFiles(t, moduleRoot) {
+		relative, err := filepath.Rel(moduleRoot, file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if isInFolder(relative, testFolder) || isInFolder(relative, filepath.Join("internal", fileSystemFolder)) ||
+			slices.ContainsFunc(adapterFolders, func(folder string) bool { return isInFolder(relative, folder) }) {
+			continue
+		}
+		if slices.Contains(importsOf(t, file), internalPackage+fileSystemFolder) {
+			t.Errorf("%s imports %s, which only adapters may use", relative, internalPackage+fileSystemFolder)
+		}
 	}
 	entries, err := os.ReadDir(globalFolder)
 	if err != nil {
@@ -238,11 +257,19 @@ func isInputOutput(path string) bool {
 	return slices.ContainsFunc([]string{"os", "net"}, func(prefix string) bool { return path == prefix || strings.HasPrefix(path, prefix+"/") })
 }
 
-// goFiles returns the Go files of a folder and its sub-folders, apart from test files.
+// isInFolder reports whether the slash- or OS-separated path lies in the folder or one of its sub-folders.
+func isInFolder(path, folder string) bool {
+	return strings.HasPrefix(filepath.Clean(path)+string(filepath.Separator), filepath.Clean(folder)+string(filepath.Separator))
+}
+
+// goFiles returns the Go files of a folder and its sub-folders, apart from test files, hidden folders, and testdata.
 func goFiles(t *testing.T, folder string) []string {
 	t.Helper()
 	var files []string
 	err := filepath.WalkDir(folder, func(path string, entry fs.DirEntry, err error) error {
+		if err == nil && entry.IsDir() && path != folder && (strings.HasPrefix(entry.Name(), ".") || entry.Name() == "testdata") {
+			return filepath.SkipDir
+		}
 		if err == nil && !entry.IsDir() && strings.HasSuffix(path, ".go") && !strings.HasSuffix(path, "_test.go") {
 			files = append(files, path)
 		}

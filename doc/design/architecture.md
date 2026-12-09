@@ -16,7 +16,7 @@ Needs: utest
 
 `constr~file-system-in-adapters~1`
 
-Only adapters use `internal/global/filesystem/`. The domain, the port, and the service of each domain and `internal/global/` avoid it, and `internal/global/` avoids `os` and `net`.
+Only the adapters of the domains use `internal/global/filesystem/`. Every other production package of the module avoids it: the domain, the port, and the service of each domain, `internal/global/`, `internal/cli/`, the root package, and `cmd/`. The acceptance tests under `test/` are test code, so the constraint leaves them out. `internal/global/` avoids `os` and `net`.
 
 Rationale: All domains resolve the Target Project the same way, and the file access stays at the edge of each domain.
 
