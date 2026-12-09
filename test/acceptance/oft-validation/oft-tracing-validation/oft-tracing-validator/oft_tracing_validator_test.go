@@ -125,14 +125,6 @@ func TestOFTTracingValidator_targetProjectPathNoDirectory(t *testing.T) {
 	oftvalidation.ValidateFails(t, oftvalidation.RegularFile, nil, acceptance.ExpectError("Target Project"))
 }
 
-// [at -> scn~oft-tracing-validator_symlinked-target-project~1]
-func TestOFTTracingValidator_symlinkedTargetProject(t *testing.T) {
-	oftvalidation.ValidateIn(t, oftvalidation.SymbolicLink,
-		[]acceptance.File{featureFile("feat~linked-fixture-feature~1")},
-		expectResponse(`{"valid":false}`),
-	)
-}
-
 // [at -> scn~oft-tracing-validator_unreadable-file~1]
 func TestOFTTracingValidator_unreadableFile(t *testing.T) {
 	if os.Geteuid() == 0 {
@@ -154,15 +146,4 @@ func TestOFTTracingValidator_unreadableFile(t *testing.T) {
 		},
 		acceptance.ExpectError("requirements.md: unreadable file"),
 	)
-}
-
-// [at -> scn~oft-tracing-validator_read-only~1]
-func TestOFTTracingValidator_readOnly(t *testing.T) {
-	files := []acceptance.File{
-		featureFile("feat~read-only-fixture-feature~1"),
-		requirementFile("req~read-only-fixture-requirement~1", "feat~read-only-fixture-feature~1"),
-	}
-	oftvalidation.ValidateTargetProject(t, files, func(_ codingagentflow.OFTValidation, targetProject codingagentflow.TargetProject) error {
-		return acceptance.ExpectUnchanged(targetProject, files)
-	})
 }

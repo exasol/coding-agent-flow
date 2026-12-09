@@ -25,3 +25,13 @@ func (validation OFTValidation) MarshalJSON() ([]byte, error) {
 	// [impl -> req~oft-tracing-validation~2]
 	return json.Marshal(oftValidationResponse{Valid: validation.valid})
 }
+
+// UnmarshalJSON reads the field valid.
+func (validation *OFTValidation) UnmarshalJSON(data []byte) error {
+	var response oftValidationResponse
+	if err := json.Unmarshal(data, &response); err != nil {
+		return err
+	}
+	*validation = NewOFTValidation(response.Valid)
+	return nil
+}

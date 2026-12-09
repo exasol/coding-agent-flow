@@ -18,6 +18,28 @@ func TestReadASpecReportReturnsTheVerdictOfOFT(t *testing.T) {
 	}
 }
 
+// [utest -> dsn~oft-tracing-validator~1]
+func TestReadASpecReportAcceptsAReportWithoutItemsForSuccess(t *testing.T) {
+	trace, err := readASpecReport([]byte(`<specdocument></specdocument>`), domain.OFTSuccess)
+
+	if err != nil || trace.Result() != domain.OFTSuccess {
+		t.Errorf("got %s, %v", trace.Result(), err)
+	}
+}
+
+// [utest -> dsn~oft-tracing-validator~1]
+func TestReadASpecReportRefusesAFailureReportWithoutItems(t *testing.T) {
+	for _, output := range []string{
+		`<specdocument></specdocument>`,
+		`<specdocument><specobjects doctype="feat"></specobjects></specdocument>`,
+		`<specdocument><specobjects doctype="feat"><specobject><version>1</version></specobject></specobjects></specdocument>`,
+	} {
+		if _, err := readASpecReport([]byte(output), domain.OFTFailure); err == nil || !strings.Contains(err.Error(), "no specification item") {
+			t.Errorf("expected an error naming the missing specification item for %q, got %v", output, err)
+		}
+	}
+}
+
 func TestReadASpecReportRefusesAnotherRootElement(t *testing.T) {
 	for _, output := range []string{
 		`<html><body>OpenFastTrace</body></html>`,

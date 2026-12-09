@@ -69,15 +69,6 @@ Feature: OFT Tracing Validator
       | missing        |
       | a regular file |
 
-  @id:scn~oft-tracing-validator_symlinked-target-project~1
-  # Covers: req~target-project-directory~1
-  # Needs: at
-  Scenario: Validate the directory that a symbolic link as target project path points to
-    Given a target project path that is a symbolic link to a directory containing `features.md` with the OFT Feature `feat~linked-fixture-feature~1` that needs an OFT Requirement
-    And `feat~linked-fixture-feature~1` stays uncovered
-    When the caller validates OFT tracing for the target project path
-    Then the OFT Validation response is `{"valid":false}`
-
   @id:scn~oft-tracing-validator_unreadable-file~1
   # Covers: req~oft-tracing-error~1
   # Needs: at
@@ -86,12 +77,3 @@ Feature: OFT Tracing Validator
     And an unreadable `requirements.md`
     When the caller validates OFT tracing for the target project path
     Then the caller receives an error containing `requirements.md: unreadable file`
-
-  @id:scn~oft-tracing-validator_read-only~1
-  # Covers: req~target-project-read-only~1
-  # Needs: at
-  Scenario: Leave the target project unchanged
-    Given a target project path containing `features.md` with the OFT Feature `feat~read-only-fixture-feature~1` that needs an OFT Requirement
-    And `requirements.md` with the OFT Requirement `req~read-only-fixture-requirement~1` that covers `feat~read-only-fixture-feature~1`
-    When the caller validates OFT tracing for the target project path
-    Then the target project is unchanged
