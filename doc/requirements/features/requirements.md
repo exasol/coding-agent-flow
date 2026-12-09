@@ -94,6 +94,20 @@ Needs: dsn, scn, impl, utest
 
 Rationale: Coding agents and CI use the same command without a checkout-specific Target Project path.
 
+## Start Directory Error
+
+`req~start-directory-error~1`
+
+CAF returns an error that names the Start Directory and the kind of problem when the Start Directory is empty, missing, unreadable, or no directory.
+
+Covers:
+
+- `feat~validation-entry-point~1`
+
+Needs: dsn, scn, impl, utest
+
+Rationale: The CAF Caller learns why CAF found no Target Project.
+
 ## Target Project Directory
 
 `req~target-project-directory~1`

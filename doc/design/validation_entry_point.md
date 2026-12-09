@@ -41,6 +41,7 @@ Covers:
 
 - `req~validation-selection~1`
 - `req~target-project-discovery~2`
+- `req~start-directory-error~1`
 
 Needs: impl, utest, itest
 

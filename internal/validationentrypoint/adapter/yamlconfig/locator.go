@@ -48,6 +48,7 @@ func (locator Locator) Locate(start domain.StartDirectory) (global.TargetProject
 
 // Gives a problem of the Start Directory its own error code.
 func startDirectoryError(err error) error {
+	// [impl -> req~start-directory-error~1]
 	var problem *filesystem.PathProblem
 	if !errors.As(err, &problem) {
 		return err

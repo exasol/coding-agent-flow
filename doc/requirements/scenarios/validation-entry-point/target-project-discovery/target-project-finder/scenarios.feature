@@ -29,7 +29,7 @@ Feature: Target Project Finder
     Then the Target Project Finder response reports no Target Project
 
   @id:scn~target-project-finder_missing-start-directory~1
-  # Covers: req~target-project-discovery~2
+  # Covers: req~start-directory-error~1
   # Needs: at
   Scenario: Report a missing Start Directory
     Given the caller starts CAF in a missing directory

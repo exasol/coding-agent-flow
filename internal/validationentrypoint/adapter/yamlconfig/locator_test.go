@@ -85,6 +85,7 @@ func TestLocatorReportsAMissingConfiguration(t *testing.T) {
 }
 
 // [utest -> dsn~validation-command~1]
+// [utest -> req~start-directory-error~1]
 func TestLocatorAppliesTheSharedTargetProjectRules(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "file")
 	if err := os.WriteFile(file, nil, 0o600); err != nil {
