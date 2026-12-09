@@ -40,7 +40,7 @@ Rationale: The reason becomes the hook response and the agent prompt, and a `.ca
 Covers:
 
 - `req~validation-selection~1`
-- `req~target-project-discovery~1`
+- `req~target-project-discovery~2`
 
 Needs: impl, utest, itest
 

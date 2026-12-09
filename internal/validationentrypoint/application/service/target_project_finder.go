@@ -19,6 +19,6 @@ func NewTargetProjectFinder(locator port.TargetProjectLocator) TargetProjectFind
 // Find returns the nearest directory from start up to the filesystem root that holds .caf.yaml, and false when there is
 // none.
 func (finder TargetProjectFinder) Find(start domain.StartDirectory) (global.TargetProject, bool, error) {
-	// [impl -> req~target-project-discovery~1]
+	// [impl -> req~target-project-discovery~2]
 	return finder.locator.Locate(start)
 }

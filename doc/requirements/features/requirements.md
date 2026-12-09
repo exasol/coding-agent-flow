@@ -82,9 +82,9 @@ Rationale: Coding agents and users act on one clear result for all selected vali
 
 ## Target Project Discovery
 
-`req~target-project-discovery~1`
+`req~target-project-discovery~2`
 
-CAF determines the Target Project and its Validation Selection from the directory where the CAF Caller starts CAF.
+CAF determines the Target Project from the directory where the CAF Caller starts CAF.
 
 Covers:
 

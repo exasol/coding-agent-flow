@@ -2,7 +2,7 @@ Feature: Target Project Finder
   Find the Target Project from the directory where the CAF Caller starts CAF.
 
   @id:scn~target-project-finder_discovers-target-project~1
-  # Covers: req~target-project-discovery~1
+  # Covers: req~target-project-discovery~2
   # Needs: at
   Scenario: Find the Target Project from a nested directory
     Given a directory with `.caf.yaml` in `[.]`
@@ -11,7 +11,7 @@ Feature: Target Project Finder
     Then the Target Project Finder response is the directory `.`
 
   @id:scn~target-project-finder_nearest-target-project~1
-  # Covers: req~target-project-discovery~1
+  # Covers: req~target-project-discovery~2
   # Needs: at
   Scenario: Find the nearest Target Project
     Given a directory with `.caf.yaml` in `[., project]`
@@ -20,7 +20,7 @@ Feature: Target Project Finder
     Then the Target Project Finder response is the directory `project`
 
   @id:scn~target-project-finder_no-target-project~1
-  # Covers: req~target-project-discovery~1
+  # Covers: req~target-project-discovery~2
   # Needs: at
   Scenario: Report that there is no Target Project
     Given a directory with `.caf.yaml` in `[]`

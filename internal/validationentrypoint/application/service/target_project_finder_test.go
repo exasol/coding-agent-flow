@@ -20,7 +20,7 @@ func (locator *fakeLocator) Locate(start domain.StartDirectory) (global.TargetPr
 	return locator.targetProject, locator.found, locator.err
 }
 
-// [utest -> req~target-project-discovery~1]
+// [utest -> req~target-project-discovery~2]
 func TestTargetProjectFinderReturnsTheLocatedTargetProject(t *testing.T) {
 	locator := &fakeLocator{targetProject: global.NewTargetProject("/project"), found: true}
 
@@ -31,7 +31,7 @@ func TestTargetProjectFinderReturnsTheLocatedTargetProject(t *testing.T) {
 	}
 }
 
-// [utest -> req~target-project-discovery~1]
+// [utest -> req~target-project-discovery~2]
 func TestTargetProjectFinderReportsAMissingTargetProject(t *testing.T) {
 	_, found, err := NewTargetProjectFinder(&fakeLocator{}).Find(domain.NewStartDirectory("/directory"))
 
