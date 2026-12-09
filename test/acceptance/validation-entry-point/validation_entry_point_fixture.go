@@ -11,8 +11,6 @@ import (
 	"testing"
 
 	codingagentflow "github.com/exasol/coding-agent-flow"
-	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/yamlconfig"
-	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/application/service"
 	"github.com/exasol/coding-agent-flow/test/acceptance"
 )
 
@@ -81,8 +79,8 @@ func Configurations(directories ...string) []acceptance.File {
 }
 
 // Find runs the Target Project Finder from start, a slash-separated directory of a fixture with one or more files. The
-// search stops at the directory of the fixture, so a .caf.yaml above it, such as one on the machine that runs the test,
-// stays out of the search.
+// Target Project Finder searches up to the filesystem root, so the test fails when a directory above the fixture holds
+// a .caf.yaml, such as one on the machine that runs the test.
 func Find(t *testing.T, files []acceptance.File, start string, then func(FoundTargetProject) error) {
 	t.Helper()
 	var directory string
@@ -93,6 +91,7 @@ func Find(t *testing.T, files []acceptance.File, start string, then func(FoundTa
 			t.Fatal(err)
 		}
 		directory = resolved
+		expectNoConfigurationAbove(t, directory)
 		startDirectory := filepath.Join(directory, filepath.FromSlash(start))
 		if err := os.MkdirAll(startDirectory, 0o755); err != nil {
 			t.Fatal(err)
@@ -100,7 +99,7 @@ func Find(t *testing.T, files []acceptance.File, start string, then func(FoundTa
 		return codingagentflow.NewStartDirectory(startDirectory)
 	}
 	find := func(_ context.Context, start codingagentflow.StartDirectory) (FoundTargetProject, error) {
-		targetProject, found, err := service.NewTargetProjectFinder(yamlconfig.NewBoundedLocator(directory)).Find(start)
+		targetProject, found, err := codingagentflow.NewTargetProjectFinder().Find(start)
 		if err != nil || !found {
 			return FoundTargetProject{}, err
 		}
@@ -108,6 +107,20 @@ func Find(t *testing.T, files []acceptance.File, start string, then func(FoundTa
 		return FoundTargetProject{Root: filepath.ToSlash(root), Found: true}, err
 	}
 	acceptance.Run(t, files, given, find, then)
+}
+
+// expectNoConfigurationAbove fails the test when a directory above the fixture directory holds a .caf.yaml.
+func expectNoConfigurationAbove(t *testing.T, directory string) {
+	t.Helper()
+	for parent := filepath.Dir(directory); ; parent = filepath.Dir(parent) {
+		configuration := filepath.Join(parent, ".caf.yaml")
+		if _, err := os.Lstat(configuration); err == nil {
+			t.Fatalf("remove %s: the Target Project Finder tests need no .caf.yaml above their fixture", configuration)
+		}
+		if filepath.Dir(parent) == parent {
+			return
+		}
+	}
 }
 
 // ExpectTargetProject checks that the Target Project Finder found the root, a slash-separated directory of the fixture.

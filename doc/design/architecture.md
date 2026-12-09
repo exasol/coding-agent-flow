@@ -36,8 +36,8 @@ Needs: utest
 
 `constr~cli-avoids-services~1`
 
-`internal/cli/` and its sub-packages receive the services of all domains from the root package. They have at least one package, avoid the services of all domains and `internal/global/filesystem/`, and avoid `os` and `net`.
+`internal/cli/` and its sub-packages receive the services of all domains as parameters from `cmd/caf`. They have at least one package, avoid the services of all domains and `internal/global/filesystem/`, and avoid `os` and `net`.
 
-Rationale: The CLI parses arguments, calls the services it receives, and maps their results to output and exit codes. The root package wires the services, so the CLI stays testable with fakes.
+Rationale: The CLI parses arguments, calls the services it receives, and maps their results to output and exit codes. `cmd/caf` wires the services, so the CLI stays testable with fakes.
 
 Needs: utest

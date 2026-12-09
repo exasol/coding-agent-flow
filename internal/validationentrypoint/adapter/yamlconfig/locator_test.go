@@ -77,7 +77,7 @@ func TestLocatorReportsAMissingConfiguration(t *testing.T) {
 	writeConfiguration(t, outer)
 	project := resolved(t, mkdir(t, filepath.Join(outer, "project")))
 
-	targetProject, found, err := NewBoundedLocator(project).Locate(domain.NewStartDirectory(project))
+	targetProject, found, err := Locator{boundary: project}.Locate(domain.NewStartDirectory(project))
 
 	if err != nil || found || targetProject.Path() != "" {
 		t.Fatalf("got %q, %t, %v, want not found", targetProject.Path(), found, err)

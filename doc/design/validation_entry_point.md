@@ -102,14 +102,16 @@ Rationale: Codex runs the command in the session working directory and sends the
 
 `dsn~codex-stop-event~1`
 
-The Codex adapter reads one JSON object of at most 1 MiB from standard input and builds a `StopEvent`:
+The Codex adapter reads one JSON object of at most 1 MiB from standard input:
 
-| Codex field | Required | `StopEvent` |
+| Codex field | Required | CAF value |
 | --- | --- | --- |
 | `hook_event_name` | yes, `Stop` | - |
-| `cwd` | yes | Target Project Path |
+| `cwd` | yes | Start Directory |
 | `stop_hook_active` | yes | Continuation Active |
 | all other fields | no | ignored |
+
+The Target Project Finder then finds the Target Project from the Start Directory. CAF creates the `StopEvent` from this Target Project and the Continuation Active flag only after the Target Project is found.
 
 Covers:
 
