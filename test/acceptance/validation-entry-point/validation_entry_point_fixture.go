@@ -86,7 +86,7 @@ func Configurations(directories ...string) []acceptance.File {
 func Find(t *testing.T, files []acceptance.File, start string, then func(FoundTargetProject) error) {
 	t.Helper()
 	var directory string
-	given := func(t *testing.T, files []acceptance.File) codingagentflow.TargetProject {
+	given := func(t *testing.T, files []acceptance.File) codingagentflow.StartDirectory {
 		t.Helper()
 		resolved, err := filepath.EvalSymlinks(acceptance.WriteFiles(t, files))
 		if err != nil {
@@ -97,9 +97,9 @@ func Find(t *testing.T, files []acceptance.File, start string, then func(FoundTa
 		if err := os.MkdirAll(startDirectory, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		return codingagentflow.NewTargetProject(startDirectory)
+		return codingagentflow.NewStartDirectory(startDirectory)
 	}
-	find := func(_ context.Context, start codingagentflow.TargetProject) (FoundTargetProject, error) {
+	find := func(_ context.Context, start codingagentflow.StartDirectory) (FoundTargetProject, error) {
 		targetProject, found, err := service.NewTargetProjectFinder(yamlconfig.NewBoundedLocator(directory)).Find(start)
 		if err != nil || !found {
 			return FoundTargetProject{}, err

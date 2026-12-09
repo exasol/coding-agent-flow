@@ -259,7 +259,7 @@ func isInputOutput(path string) bool {
 	return slices.ContainsFunc([]string{"os", "net"}, func(prefix string) bool { return path == prefix || strings.HasPrefix(path, prefix+"/") })
 }
 
-// isGlobalFileSystem reports whether the import path is the Global File System or one of its sub-packages.
+// Reports whether the import path is the Global File System or one of its sub-packages.
 func isGlobalFileSystem(path string) bool {
 	base := internalPackage + fileSystemFolder
 	return path == base || strings.HasPrefix(path, base+"/")

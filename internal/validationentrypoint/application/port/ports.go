@@ -29,5 +29,5 @@ type ConfigurationReader interface {
 
 // TargetProjectLocator finds the nearest directory from start up to the filesystem root that holds .caf.yaml.
 type TargetProjectLocator interface {
-	Locate(start global.TargetProject) (global.TargetProject, bool, error)
+	Locate(start domain.StartDirectory) (global.TargetProject, bool, error)
 }

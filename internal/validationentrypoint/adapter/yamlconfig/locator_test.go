@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/exasol/coding-agent-flow/internal/global"
+	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/domain"
 )
 
 func writeConfiguration(t *testing.T, root string) {
@@ -44,7 +44,7 @@ func TestLocatorFindsTheNearestConfigurationFromANestedDirectory(t *testing.T) {
 	writeConfiguration(t, inner)
 	nested := mkdir(t, filepath.Join(inner, "nested", "directory"))
 
-	targetProject, found, err := Locator{}.Locate(global.NewTargetProject(nested))
+	targetProject, found, err := Locator{}.Locate(domain.NewStartDirectory(nested))
 
 	if err != nil || !found || targetProject.Path() != resolved(t, inner) {
 		t.Fatalf("got %q, %t, %v, want %q", targetProject.Path(), found, err, inner)
@@ -61,7 +61,7 @@ func TestLocatorFindsTheConfigurationFromASymlinkedDirectory(t *testing.T) {
 		t.Skipf("create directory symlink: %v", err)
 	}
 
-	targetProject, found, err := Locator{}.Locate(global.NewTargetProject(link))
+	targetProject, found, err := Locator{}.Locate(domain.NewStartDirectory(link))
 
 	if err != nil || !found || targetProject.Path() != resolved(t, root) {
 		t.Fatalf("got %q, %t, %v, want %q", targetProject.Path(), found, err, root)
@@ -77,7 +77,7 @@ func TestLocatorReportsAMissingConfiguration(t *testing.T) {
 	writeConfiguration(t, outer)
 	project := resolved(t, mkdir(t, filepath.Join(outer, "project")))
 
-	targetProject, found, err := NewBoundedLocator(project).Locate(global.NewTargetProject(project))
+	targetProject, found, err := NewBoundedLocator(project).Locate(domain.NewStartDirectory(project))
 
 	if err != nil || found || targetProject.Path() != "" {
 		t.Fatalf("got %q, %t, %v, want not found", targetProject.Path(), found, err)
@@ -91,7 +91,7 @@ func TestLocatorAppliesTheSharedTargetProjectRules(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, found, err := Locator{}.Locate(global.NewTargetProject(file))
+	_, found, err := Locator{}.Locate(domain.NewStartDirectory(file))
 
 	if err == nil || found || !strings.Contains(err.Error(), "E-CAF-13") {
 		t.Fatalf("got %t, %v, want E-CAF-13", found, err)

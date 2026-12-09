@@ -32,7 +32,7 @@ type fakeTargetProjectFinder struct {
 	start string
 }
 
-func (finder *fakeTargetProjectFinder) Find(start global.TargetProject) (global.TargetProject, bool, error) {
+func (finder *fakeTargetProjectFinder) Find(start domain.StartDirectory) (global.TargetProject, bool, error) {
 	finder.start = start.Path()
 	return global.NewTargetProject(finder.root), finder.found, finder.err
 }
@@ -171,6 +171,17 @@ func TestRunCodexReportsTheTargetProjectFinderError(t *testing.T) {
 		t.Fatalf("got exit %d, event target %q, stderr %q", exit, turnValidator.event.TargetProject().Path(), stderr)
 	}
 	assertJSON(t, `{"decision":"block","reason":"CAF could not run the validations: E-CAF-14."}`, stdout)
+}
+
+func TestRunCodexLetsAgentStopOnTheTargetProjectFinderErrorWhenContinuationIsActive(t *testing.T) {
+	finder := &fakeTargetProjectFinder{err: exaerror.New("E-CAF-13").Message("The Target Project Path is missing.")}
+
+	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput("/missing", true), "/missing", finder, &fakeValidationRunner{}, &fakeAgentTurnValidator{})
+
+	if exit != exitSuccess || !strings.Contains(stderr, targetProjectErrorCode) {
+		t.Fatalf("got exit %d, stderr %q", exit, stderr)
+	}
+	assertJSON(t, `{"systemMessage":"CAF could not run the validations: E-CAF-14."}`, stdout)
 }
 
 // [utest -> dsn~validation-command~1]

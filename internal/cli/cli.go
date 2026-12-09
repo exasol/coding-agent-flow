@@ -31,7 +31,7 @@ type validationRunner interface {
 }
 
 type targetProjectFinder interface {
-	Find(start global.TargetProject) (global.TargetProject, bool, error)
+	Find(start domain.StartDirectory) (global.TargetProject, bool, error)
 }
 
 type agentTurnValidator interface {
@@ -83,17 +83,16 @@ func runCodex(ctx context.Context, stdin io.Reader, stdout io.Writer, stderr io.
 		return exitSuccess
 	}
 
-	event := domain.NewStopEvent(global.NewTargetProject(input.WorkingDirectory), input.ContinuationActive)
-	targetProject, found, err := finder.Find(event.TargetProject())
+	targetProject, found, err := finder.Find(domain.NewStartDirectory(input.WorkingDirectory))
 	if err != nil {
 		fmt.Fprintln(stderr, targetProjectError(err))
-		decision := domain.NewFailedTurnDecision(event, targetProjectErrorCode)
+		decision := domain.NewTargetProjectFailedTurnDecision(input.ContinuationActive, targetProjectErrorCode)
 		return writeCodexDecision(decision, stdout, stderr)
 	}
 	if !found {
-		return writeCodexDecision(domain.NewTurnDecision(event, domain.NewValidationReport(nil), nil), stdout, stderr)
+		return writeCodexDecision(domain.NewNoTargetProjectTurnDecision(), stdout, stderr)
 	}
-	event = domain.NewStopEvent(targetProject, input.ContinuationActive)
+	event := domain.NewStopEvent(targetProject, input.ContinuationActive)
 	decision, err := validator.Validate(ctx, event)
 	if err != nil {
 		fmt.Fprintln(stderr, "CAF could not validate the agent turn")
@@ -118,7 +117,7 @@ func runCI(ctx context.Context, stdout io.Writer, stderr io.Writer, getwd func()
 		fmt.Fprintln(stderr, targetProjectError(err))
 		return exitToolFailure
 	}
-	targetProject, found, err := finder.Find(global.NewTargetProject(workingDirectory))
+	targetProject, found, err := finder.Find(domain.NewStartDirectory(workingDirectory))
 	if err != nil {
 		fmt.Fprintln(stderr, targetProjectError(err))
 		return exitToolFailure

@@ -95,8 +95,9 @@ type foundTargetProject struct {
 	Found bool
 }
 
-func runTargetProjectFinder(_ context.Context, start codingagentflow.TargetProject) (any, error) {
-	targetProject, found, err := codingagentflow.NewTargetProjectFinder().Find(start)
+// The Target Project Finder starts its search in the directory of the fixture.
+func runTargetProjectFinder(_ context.Context, fixture codingagentflow.TargetProject) (any, error) {
+	targetProject, found, err := codingagentflow.NewTargetProjectFinder().Find(codingagentflow.NewStartDirectory(fixture.Path()))
 	return foundTargetProject{targetProject.Path(), found}, err
 }
 

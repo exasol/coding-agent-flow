@@ -15,10 +15,15 @@ import (
 // ResolveDirectory returns the Target Project Path as an absolute path with symbolic links resolved. The path must lead to
 // a directory. Tools read a missing path or a symbolic link as an empty project, so adapters pass them the resolved directory.
 func ResolveDirectory(targetProject global.TargetProject) (string, error) {
+	return ResolvePath(targetProject.Path())
+}
+
+// ResolvePath applies the Target Project directory rules of ResolveDirectory to a path, such as the directory where
+// the Target Project search starts.
+func ResolvePath(path string) (string, error) {
 	// [impl -> req~target-project-directory~1]
 	// [impl -> req~target-project-path-error~1]
 	// [impl -> dsn~filesystem-directory~1]
-	path := targetProject.Path()
 	if path == "" {
 		return "", pathError(path, "is empty")
 	}
