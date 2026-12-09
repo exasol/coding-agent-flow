@@ -1,5 +1,6 @@
 Feature: Target Project
   Read a Target Project the same way in every CAF Operation.
+  The Target Project Finder reads no file content, so the scenarios about unreadable files and content leave it out.
 
   @id:scn~global-target-project_path-no-directory~1
   # Covers: req~target-project-path-error~1

@@ -43,7 +43,8 @@ var runnerConfiguration = validationentrypoint.Configuration("oft-tracing-valida
 // operation is a public CAF Operation with files that give a valid result.
 type operation struct {
 	files []acceptance.File
-	// unreadable is the file of files that the test makes unreadable.
+	// unreadable is the file of files that the test makes unreadable. It is empty for an operation that reads no file
+	// content, so the unreadable-file scenarios leave it out.
 	unreadable string
 	// invalidFiles make the CAF Operation return an error or a tool-failure result. They hold the fake secret.
 	invalidFiles []acceptance.File
@@ -63,6 +64,9 @@ var operations = map[string]operation{
 	// The Validation Runner reports an unknown validation, here named with the fake secret, as a tool-failure result.
 	"Validation Runner with an unknown validation": {append([]acceptance.File{runnerConfiguration}, oftFiles...), ".caf.yaml",
 		append([]acceptance.File{validationentrypoint.Configuration("oft-tracing-validator", fakeSecret)}, oftFiles...), runValidationRunner},
+	// The Target Project Finder only checks that .caf.yaml exists and reads no file content, so the unreadable-file and
+	// content-privacy scenarios leave it out. The Validation Runner reads .caf.yaml.
+	"Target Project Finder": {[]acceptance.File{runnerConfiguration}, "", nil, runTargetProjectFinder},
 }
 
 func runOFTTracingValidator(ctx context.Context, targetProject codingagentflow.TargetProject) (any, error) {
@@ -83,6 +87,17 @@ func runValidationRunner(ctx context.Context, targetProject codingagentflow.Targ
 		return nil, err
 	}
 	return runner.Run(ctx, targetProject)
+}
+
+// foundTargetProject is the response of the Target Project Finder.
+type foundTargetProject struct {
+	Path  string
+	Found bool
+}
+
+func runTargetProjectFinder(_ context.Context, start codingagentflow.TargetProject) (any, error) {
+	targetProject, found, err := codingagentflow.NewTargetProjectFinder().Find(start)
+	return foundTargetProject{targetProject.Path(), found}, err
 }
 
 // isToolFailure reports whether the response is a Validation Report with the Overall Result tool_failure.
@@ -139,6 +154,9 @@ func TestTargetProject_unreadableFile(t *testing.T) {
 		t.Skip("root reads every file")
 	}
 	for name, operation := range operations {
+		if operation.unreadable == "" {
+			continue
+		}
 		targetProject := acceptance.TargetProject(t, operation.files)
 		file := filepath.Join(targetProject.Path(), filepath.FromSlash(operation.unreadable))
 		if err := os.Chmod(file, 0o000); err != nil {
@@ -159,6 +177,9 @@ func TestTargetProject_problemLocation(t *testing.T) {
 		t.Skip("root reads every file")
 	}
 	for name, operation := range operations {
+		if operation.unreadable == "" {
+			continue
+		}
 		targetProject := acceptance.TargetProject(t, operation.files)
 		if err := os.Chmod(filepath.Join(targetProject.Path(), filepath.FromSlash(operation.unreadable)), 0o000); err != nil {
 			t.Fatal(err)
