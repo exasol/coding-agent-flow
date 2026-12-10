@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"io"
 
+	exaerror "github.com/exasol/error-reporting-go"
+
 	"github.com/exasol/coding-agent-flow/internal/global"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/codex"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/domain"
@@ -19,19 +21,26 @@ const (
 	exitFinding                  = 1
 	exitToolFailure              = 2
 	agentTurnValidationErrorCode = "E-CAF-16"
+	targetProjectErrorCode       = "E-CAF-14"
 )
+
+var errProjectNotConfigured = errors.New("no .caf.yaml found from the working directory to the filesystem root")
 
 type validationRunner interface {
 	Run(context.Context, global.TargetProject) (domain.ValidationReport, error)
+}
+
+type targetProjectFinder interface {
+	Find(start domain.StartDirectory) (global.TargetProject, bool, error)
 }
 
 type agentTurnValidator interface {
 	Validate(context.Context, domain.StopEvent) (domain.TurnDecision, error)
 }
 
-// Run executes CAF using injected use cases, streams, and working-directory discovery.
+// Run executes CAF using injected use cases, streams, and working directory.
 func Run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer,
-	getwd func() (string, error), runner validationRunner, turnValidator agentTurnValidator,
+	getwd func() (string, error), finder targetProjectFinder, runner validationRunner, turnValidator agentTurnValidator,
 ) int {
 	// [impl -> dsn~validation-command~1]
 	if len(args) == 0 || args[0] != "validate" {
@@ -51,16 +60,18 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer, 
 	}
 
 	if *agentName == "" {
-		return runCI(ctx, stdout, stderr, getwd, runner)
+		return runCI(ctx, stdout, stderr, getwd, finder, runner)
 	}
 	if *agentName != "codex" {
 		fmt.Fprintf(stderr, "unsupported agent %q; expected codex\n", *agentName)
 		return exitToolFailure
 	}
-	return runCodex(ctx, stdin, stdout, stderr, turnValidator)
+	return runCodex(ctx, stdin, stdout, stderr, finder, turnValidator)
 }
 
-func runCodex(ctx context.Context, stdin io.Reader, stdout io.Writer, stderr io.Writer, validator agentTurnValidator) int {
+func runCodex(ctx context.Context, stdin io.Reader, stdout io.Writer, stderr io.Writer, finder targetProjectFinder,
+	validator agentTurnValidator,
+) int {
 	// [impl -> dsn~stop-hook-call~1]
 	input, err := codex.DecodeStop(stdin)
 	if err != nil {
@@ -72,17 +83,16 @@ func runCodex(ctx context.Context, stdin io.Reader, stdout io.Writer, stderr io.
 		return exitSuccess
 	}
 
-	event := domain.NewStopEvent(global.NewTargetProject(input.WorkingDirectory), input.ContinuationActive)
-	targetProject, err := findTargetProject(input.WorkingDirectory)
+	targetProject, found, err := finder.Find(domain.NewStartDirectory(input.WorkingDirectory))
 	if err != nil {
-		if errors.Is(err, errProjectNotConfigured) {
-			return writeCodexDecision(domain.NewTurnDecision(event, domain.NewValidationReport(nil), nil), stdout, stderr)
-		}
-		fmt.Fprintln(stderr, err)
-		decision := domain.NewFailedTurnDecision(event, targetProjectErrorCode)
+		fmt.Fprintln(stderr, targetProjectError(err))
+		decision := domain.NewTargetProjectFailedTurnDecision(input.ContinuationActive, targetProjectErrorCode)
 		return writeCodexDecision(decision, stdout, stderr)
 	}
-	event = domain.NewStopEvent(targetProject, input.ContinuationActive)
+	if !found {
+		return writeCodexDecision(domain.NewNoTargetProjectTurnDecision(), stdout, stderr)
+	}
+	event := domain.NewStopEvent(targetProject, input.ContinuationActive)
 	decision, err := validator.Validate(ctx, event)
 	if err != nil {
 		fmt.Fprintln(stderr, "CAF could not validate the agent turn")
@@ -99,18 +109,21 @@ func writeCodexDecision(decision domain.TurnDecision, stdout io.Writer, stderr i
 	return exitSuccess
 }
 
-func runCI(ctx context.Context, stdout io.Writer, stderr io.Writer, getwd func() (string, error), runner validationRunner) int {
+func runCI(ctx context.Context, stdout io.Writer, stderr io.Writer, getwd func() (string, error), finder targetProjectFinder,
+	runner validationRunner,
+) int {
 	workingDirectory, err := getwd()
 	if err != nil {
 		fmt.Fprintln(stderr, targetProjectError(err))
 		return exitToolFailure
 	}
-	targetProject, err := findTargetProject(workingDirectory)
+	targetProject, found, err := finder.Find(domain.NewStartDirectory(workingDirectory))
 	if err != nil {
-		if errors.Is(err, errProjectNotConfigured) {
-			err = targetProjectError(err)
-		}
-		fmt.Fprintln(stderr, err)
+		fmt.Fprintln(stderr, targetProjectError(err))
+		return exitToolFailure
+	}
+	if !found {
+		fmt.Fprintln(stderr, targetProjectError(errProjectNotConfigured))
 		return exitToolFailure
 	}
 	report, err := runner.Run(ctx, targetProject)
@@ -136,4 +149,11 @@ func writeCIReport(report domain.ValidationReport, stdout io.Writer, stderr io.W
 	default:
 		return exitToolFailure
 	}
+}
+
+func targetProjectError(cause error) error {
+	return exaerror.New(targetProjectErrorCode).
+		Message("CAF could not find the Target Project: {{cause|uq}}.").
+		Parameter("cause", cause).
+		Mitigation("Run CAF inside a Target Project that contains .caf.yaml.")
 }

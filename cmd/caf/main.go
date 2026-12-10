@@ -23,5 +23,5 @@ func main() {
 	turnValidator := service.NewAgentTurnValidator(runner).WithErrorReporter(func(err error) {
 		fmt.Fprintln(os.Stderr, err)
 	})
-	os.Exit(cli.Run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr, os.Getwd, runner, turnValidator))
+	os.Exit(cli.Run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr, os.Getwd, codingagentflow.NewTargetProjectFinder(), runner, turnValidator))
 }

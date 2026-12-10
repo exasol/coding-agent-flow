@@ -53,7 +53,7 @@ func NewTurnDecision(event StopEvent, report ValidationReport, knownValidations 
 	if len(problems) == 0 {
 		reason = "CAF validation reports " + string(report.Status()) + "."
 	}
-	return TurnDecision{action: continueUnlessActive(event), reason: reason}
+	return TurnDecision{action: continueUnlessActive(event.ContinuationActive()), reason: reason}
 }
 
 // limitedReason lists the problems while they fit into MaximumReasonSize and counts the rest.
@@ -72,20 +72,31 @@ func limitedReason(problems []string) string {
 // NewFailedTurnDecision decides on a Validation Runner error with the given error code, such as E-CAF-5: it continues the
 // turn, and the reason names the code.
 func NewFailedTurnDecision(event StopEvent, errorCode string) TurnDecision {
+	return NewTargetProjectFailedTurnDecision(event.ContinuationActive(), errorCode)
+}
+
+// Decides on an error before CAF knows the Target Project, such as a failed Target Project search, in the same way as a
+// Validation Runner error. continuationActive comes from the Stop Hook.
+func NewTargetProjectFailedTurnDecision(continuationActive bool, errorCode string) TurnDecision {
 	// [impl -> req~agent-turn-validation~1]
 	reason := "CAF could not run the validations."
 	if errorCode != "" {
 		reason = "CAF could not run the validations: " + errorCode + "."
 	}
-	return TurnDecision{action: continueUnlessActive(event), reason: reason}
+	return TurnDecision{action: continueUnlessActive(continuationActive), reason: reason}
+}
+
+// Ends the turn when the start directory belongs to no Target Project, so CAF has nothing to validate.
+func NewNoTargetProjectTurnDecision() TurnDecision {
+	return TurnDecision{action: EndTurn}
 }
 
 // continueUnlessActive returns ContinueTurn, or EndTurn when the turn already continued because of a Stop Hook, so CAF
 // sends at most one Continuation Request per Agent Turn.
-func continueUnlessActive(event StopEvent) TurnAction {
+func continueUnlessActive(continuationActive bool) TurnAction {
 	// [impl -> req~agent-continuation-limit~1]
 	// [impl -> dsn~continuation-limit~1]
-	if event.ContinuationActive() {
+	if continuationActive {
 		return EndTurn
 	}
 	return ContinueTurn

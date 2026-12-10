@@ -98,7 +98,7 @@ func TestCAFValidateReportsInvalidConfiguration(t *testing.T) {
 	}
 }
 
-// [at -> scn~validation-command_discovers-target-project~1]
+// [itest -> dsn~validation-command~1]
 func TestCAFValidateDiscoversTargetProjectFromNestedDirectory(t *testing.T) {
 	root := acceptance.WriteFiles(t, project(true, "oft-tracing-validator"))
 	nested := filepath.Join(root, "nested", "directory")
