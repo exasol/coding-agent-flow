@@ -32,36 +32,29 @@ caf validate --agent codex
 
 The Codex `Stop` hook supplies one JSON object through standard input. CAF uses the payload's `cwd` for project discovery and writes only Codex response JSON to standard output. A pass produces `{}`. A finding or tool failure produces a `decision: block` response so Codex continues working. If no `.caf.yaml` is found, CAF is not applicable and produces `{}`. If `stop_hook_active` is already true, CAF returns a `systemMessage` and lets the turn stop to prevent an uncontrolled continuation loop. Invalid Stop input also returns a safe `systemMessage` and lets the turn stop because CAF cannot determine whether a continuation is already active. A configuration failure writes its safe, actionable diagnostics to standard error while the Codex response contains only the error code.
 
-### Manual Configuration
+### Install the Stop Hook
 
 Make sure that the `caf` executable is available on `PATH`.
 
-For a trusted project, add the following definition to `.codex/hooks.json`:
+Install the Stop Hook in the user configuration:
 
-```json
-{
-  "hooks": {
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "caf validate --agent codex"
-          }
-        ]
-      }
-    ]
-  }
-}
+```shell
+caf install hooks --agent codex
 ```
 
-If `.codex/hooks.json` already contains hooks, merge the `Stop` entry without removing the existing entries.
+This writes to `$CODEX_HOME/hooks.json`. When `CODEX_HOME` is unset, CAF uses `~/.codex/hooks.json`.
 
-To enable the hook for all local projects, use `$CODEX_HOME/hooks.json`. When `CODEX_HOME` is unset, the default is `~/.codex/hooks.json` on Linux and macOS or `%USERPROFILE%\.codex\hooks.json` on Windows.
+Install the Stop Hook for the discovered Target Project:
 
-Open `/hooks` in Codex to review and trust the hook definition. CAF uses the working directory from the Stop event to discover the Target Project, so the hook does not need a project path or validation settings.
+```shell
+caf install hooks --agent codex --scope project
+```
 
-Automatic hook installation is handled separately. See the [Codex Hooks documentation](https://learn.chatgpt.com/docs/hooks) for the current configuration and trust rules.
+CAF searches from the current working directory toward the filesystem root for the nearest `.caf.yaml` and writes the hook to `<target-project>/.codex/hooks.json`.
+
+The installer preserves existing settings and hooks. Running it again succeeds without adding another `caf validate --agent codex` handler. If `caf` is unavailable on `PATH`, the configuration remains unchanged.
+
+Open `/hooks` in Codex to review and trust the installed hook. The hook uses the Stop event working directory to discover the Target Project, so it does not store a project path or validation settings.
 
 ## Requirements Document Detection
 
