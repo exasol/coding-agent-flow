@@ -22,6 +22,8 @@ func TestLocateJarReportsAMissingConfiguredJar(t *testing.T) {
 }
 
 // The download error keeps the first maximumDiagnosticsSize bytes of the Maven output.
+//
+// [utest -> dsn~openfasttrace-output-limits~1]
 func TestLocateJarKeepsTheFirstMavenOutput(t *testing.T) {
 	directory := t.TempDir()
 	script := "#!/bin/sh\nhead -c 100000 /dev/zero | tr '\\0' m\nexit 1\n"
@@ -67,6 +69,7 @@ func configuredJar(t *testing.T, helpOutput string, exitCode int) string {
 	return jar
 }
 
+// [utest -> dsn~openfasttrace-jar~1]
 func TestLocateJarAcceptsAConfiguredJarOfTheSupportedVersion(t *testing.T) {
 	expected := configuredJar(t, "OpenFastTrace "+openFastTraceVersion, 0)
 
@@ -114,6 +117,7 @@ func TestLocateJarRefusesAnUnrelatedConfiguredJar(t *testing.T) {
 	}
 }
 
+// [utest -> dsn~openfasttrace-jar~1]
 func TestVersionPatternReadsTheVersion(t *testing.T) {
 	for line, want := range map[string]string{
 		"OpenFastTrace 4.11.0":       "4.11.0",
@@ -172,6 +176,8 @@ func recordedCalls(t *testing.T, calls string) string {
 }
 
 // When the JAR is missing, Maven downloads it into the repository that CAF passes explicitly.
+//
+// [utest -> dsn~openfasttrace-jar~1]
 func TestLocateJarInRepositoryDownloadsIntoTheGivenRepository(t *testing.T) {
 	repository := t.TempDir()
 	calls := fakeMaven(t, true, 0)
@@ -193,6 +199,7 @@ func TestLocateJarInRepositoryDownloadsIntoTheGivenRepository(t *testing.T) {
 	}
 }
 
+// [utest -> dsn~openfasttrace-jar~1]
 func TestLocateJarInRepositoryUsesACachedJarWithoutMaven(t *testing.T) {
 	repository := t.TempDir()
 	calls := fakeMaven(t, true, 0)
@@ -213,6 +220,8 @@ func TestLocateJarInRepositoryUsesACachedJarWithoutMaven(t *testing.T) {
 }
 
 // Cached and newly downloaded JARs must report the version whose output CAF parses.
+//
+// [utest -> dsn~openfasttrace-jar~1]
 func TestLocateJarInRepositoryRefusesAnUnsupportedVersion(t *testing.T) {
 	for name, test := range map[string]struct {
 		arrange   func(t *testing.T, repository string) string
@@ -250,6 +259,7 @@ func TestLocateJarInRepositoryRefusesAnUnsupportedVersion(t *testing.T) {
 	}
 }
 
+// [utest -> dsn~openfasttrace-jar~1]
 func TestLocateJarInRepositoryReportsADownloadWithoutJar(t *testing.T) {
 	fakeMaven(t, false, 0)
 
@@ -260,6 +270,7 @@ func TestLocateJarInRepositoryReportsADownloadWithoutJar(t *testing.T) {
 	}
 }
 
+// [utest -> dsn~openfasttrace-jar~1]
 func TestLocateJarUsesTheMavenRepositoryInTheHomeDirectory(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -279,6 +290,8 @@ func TestLocateJarUsesTheMavenRepositoryInTheHomeDirectory(t *testing.T) {
 
 // Maven runs in an empty directory outside the current working directory, so a Target Project's
 // .mvn/maven.config, .mvn/extensions.xml, or pom.xml can't change the download command or load build extensions.
+//
+// [utest -> dsn~openfasttrace-jar~1]
 func TestLocateJarInRepositoryRunsMavenOutsideTheWorkingDirectory(t *testing.T) {
 	project := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(project, ".mvn"), 0o755); err != nil {
