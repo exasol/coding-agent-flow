@@ -3,26 +3,28 @@ package service
 import (
 	"context"
 
+	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/application/port"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/domain"
 )
+
+// runnerErrorValidation is the validation name of a recorded Validation Runner error, which belongs to no Validation.
+const runnerErrorValidation = ""
 
 // AgentTurnValidator validates the Target Project of a Stop Event and returns a Turn Decision. It keeps no state between
 // calls.
 type AgentTurnValidator struct {
-	runner        ValidationRunner
-	reportFailure func(error)
+	runner ValidationRunner
 }
 
 // NewAgentTurnValidator creates an AgentTurnValidator that validates with the runner.
 func NewAgentTurnValidator(runner ValidationRunner) AgentTurnValidator {
-	return AgentTurnValidator{runner: runner, reportFailure: func(error) {}}
+	return AgentTurnValidator{runner: runner}
 }
 
-// WithErrorReporter returns a validator that reports a Validation Runner error before converting it to a TurnDecision.
-func (validator AgentTurnValidator) WithErrorReporter(reporter func(error)) AgentTurnValidator {
-	if reporter != nil {
-		validator.reportFailure = reporter
-	}
+// Returns the validator with the sink that receives the raw cause of each tool failure and of each Validation Runner
+// error.
+func (validator AgentTurnValidator) WithDiagnosticsSink(sink port.DiagnosticsSink) AgentTurnValidator {
+	validator.runner = validator.runner.WithDiagnosticsSink(sink)
 	return validator
 }
 
@@ -35,7 +37,7 @@ func (validator AgentTurnValidator) Validate(ctx context.Context, event domain.S
 		return domain.TurnDecision{}, ctxErr
 	}
 	if err != nil {
-		validator.reportFailure(err)
+		validator.runner.record(runnerErrorValidation, err.Error())
 		return domain.NewFailedTurnDecision(event, errorCode(err)), nil
 	}
 	return domain.NewTurnDecision(event, report, validator.runner.validationNames()), nil

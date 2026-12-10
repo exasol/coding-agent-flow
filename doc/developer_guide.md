@@ -61,7 +61,7 @@ To enable the hook for all local projects, use `$CODEX_HOME/hooks.json`. When `C
 
 Open `/hooks` in Codex to review and trust the hook definition. CAF uses the working directory from the Stop event to discover the Target Project, so the hook does not need a project path or validation settings.
 
-Automatic hook installation is handled separately. See the [Codex Hooks documentation](https://learn.chatgpt.com/docs/hooks) for the current configuration and trust rules.
+Automatic hook installation is handled separately. See the [Codex Hooks documentation](https://developers.openai.com/codex/hooks) for the current configuration and trust rules.
 
 ## Requirements Document Detection
 

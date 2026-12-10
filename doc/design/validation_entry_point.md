@@ -35,7 +35,7 @@ Rationale: The reason becomes the hook response and the agent prompt, and a `.ca
 
 `dsn~validation-command~1`
 
-`caf validate` resolves the working directory with the shared Target Project filesystem rules, finds the Target Project root from that directory, runs the Validation Runner, and writes the `ValidationReport`. A bad working directory fails with `E-CAF-17`. `caf validate --agent codex` runs the Agent Turn Validator as `dsn~stop-hook-call~1` describes. The command accepts no project path, validation selection, or tool option, and reports unknown commands, arguments, and agent values as usage errors.
+`caf validate` resolves the working directory with the shared Target Project filesystem rules, finds the Target Project root from that directory, runs the Validation Runner, and writes the `ValidationReport`. A bad working directory fails with `E-CAF-17`. `caf validate --agent codex` runs the Agent Turn Validator as `dsn~stop-hook-call~2` describes. The command accepts no project path, validation selection, or tool option, and reports unknown commands, arguments, and agent values as usage errors.
 
 Covers:
 
@@ -69,13 +69,13 @@ Needs: impl, utest, itest
 
 ## Stop Hook Call
 
-`dsn~stop-hook-call~1`
+`dsn~stop-hook-call~2`
 
 A Stop hook calls `caf validate --agent codex` once each time the agent is about to stop. CAF reads one Stop event from standard input, runs the Agent Turn Validator, writes one response to standard output, and exits with `0`. CAF keeps no state between calls: it reads everything it needs from the Stop event and the Target Project.
 
-When no `.caf.yaml` exists from the Stop event working directory to the filesystem root, CAF treats the hook as not applicable and returns `end_turn`. An existing but invalid `.caf.yaml` remains a validation failure.
+When no `.caf.yaml` exists from the Stop event working directory to the filesystem root, CAF treats the hook as not applicable and returns `end_turn` without reason. An existing but invalid `.caf.yaml` remains a validation failure. When CAF stops before the validation ends, such as on `SIGINT` or `SIGTERM`, it also returns `end_turn` without reason.
 
-The Codex response contains only the safe error code of a Validation Runner error. The command writes the actionable, content-safe configuration error and mitigation to standard error.
+The Codex response contains only the safe error code of a Validation Runner error. The command writes the actionable, content-safe configuration error and mitigation to standard error, together with the raw cause of each tool failure and of each Validation Runner error.
 
 Covers:
 
@@ -83,7 +83,7 @@ Covers:
 
 Needs: impl, utest, itest
 
-Rationale: A Stop hook is a separate process per call. State in files would need locking, cleanup, and a key per session, while the Stop event already says whether the turn continued.
+Rationale: A Stop hook is a separate process per call. State in files would need locking, cleanup, and a key per session, while the Stop event already says whether the turn continued. A Stop hook may be installed for every project of a user, so a project without `.caf.yaml` lets the agent stop. An interrupted CAF has no Validation Report, so it never asks the agent to continue. The raw causes go to standard error, so they stay out of the agent prompt.
 
 ## Codex Stop Hook Definition
 
