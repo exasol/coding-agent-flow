@@ -23,7 +23,8 @@ type stopEventPayload struct {
 	StopHookActive   *bool  `json:"stop_hook_active"`
 }
 
-// Reads one Codex Stop event of at most 1 MiB and returns its Start Directory and Continuation Active flag.
+// Maps one Codex Stop event of at most 1 MiB to the Start Directory and the Continuation Active flag,
+// so CAF can find the Target Project.
 func DecodeStop(input io.Reader) (domain.StartDirectory, bool, error) {
 	// [impl -> dsn~codex-stop-event~1]
 	data, err := io.ReadAll(io.LimitReader(input, maximumHookInputSize+1))
