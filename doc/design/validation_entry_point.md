@@ -73,9 +73,9 @@ Needs: impl, utest, itest
 
 A Stop hook calls `caf validate --agent codex` once each time the agent is about to stop. CAF reads one Stop event from standard input, runs the Agent Turn Validator, writes one response to standard output, and exits with `0`. CAF keeps no state between calls: it reads everything it needs from the Stop event and the Target Project.
 
-When no `.caf.yaml` exists from the Stop event working directory to the filesystem root, CAF treats the hook as not applicable and returns `end_turn` without reason. An existing but invalid `.caf.yaml` remains a validation failure. When CAF stops before the validation ends, such as on `SIGINT` or `SIGTERM`, it also returns `end_turn` without reason.
+When no `.caf.yaml` exists from the Stop event working directory to the filesystem root, CAF treats the hook as not applicable and returns `end_turn` without reason. An existing but invalid `.caf.yaml` remains a validation failure. When `SIGINT` or `SIGTERM` interrupts the validation, CAF returns `end_turn` without reason. When the Target Project Finder fails, for example for a missing Start Directory, CAF decides as for a Validation Runner error with the code `E-CAF-14` and writes the cause to standard error.
 
-The Codex response contains only the safe error code of a Validation Runner error. The command writes the actionable, content-safe configuration error and mitigation to standard error. The raw cause of a tool failure, such as the output of OpenFastTrace, stays out of standard error.
+The Codex response contains only the safe error code of a Validation Runner error. The command writes the actionable, content-safe configuration error and mitigation to standard error. CAF discards the raw cause of a tool failure, such as OpenFastTrace output.
 
 Covers:
 
@@ -83,7 +83,7 @@ Covers:
 
 Needs: impl, utest, itest
 
-Rationale: A Stop hook is a separate process per call. State in files would need locking, cleanup, and a key per session, while the Stop event already says whether the turn continued. A Stop hook may be installed for every project of a user, so a project without `.caf.yaml` lets the agent stop. An interrupted CAF has no Validation Report, so it never asks the agent to continue. A Validation Runner error holds CAF text only, so it goes to standard error and stays out of the agent prompt. Tool output can quote Target Project files, and hook output can end up in logs.
+Rationale: A Stop hook is a separate process per call. State in files would need locking, cleanup, and a key per session, while the Stop event already says whether the turn continued. A user may install the Stop hook for all projects, so CAF validates only projects with `.caf.yaml`. A Continuation Request needs a Validation Report, so an interrupted CAF lets the agent stop. A Validation Runner error holds CAF text only, so standard error shows it to the user. Tool output can quote Target Project files, and hook output can reach logs.
 
 ## Codex Stop Hook Definition
 

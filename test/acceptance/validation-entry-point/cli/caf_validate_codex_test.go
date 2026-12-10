@@ -98,8 +98,8 @@ func TestCAFValidateCodexIsNotApplicableWithoutProjectConfiguration(t *testing.T
 	assertJSONContains(t, "project not configured", `{}`, stdout)
 }
 
-// CAF waits for the end of standard input, so a SIGTERM before the Stop event ends the validation before it starts. A
-// finished validation of invalid tracing would continue the turn.
+// CAF reads standard input to its end, so a SIGTERM before the Stop event interrupts the validation. With invalid
+// tracing, a finished validation continues the turn.
 //
 // [itest -> dsn~stop-hook-call~2]
 func TestCAFValidateCodexLetsAgentStopWhenInterrupted(t *testing.T) {

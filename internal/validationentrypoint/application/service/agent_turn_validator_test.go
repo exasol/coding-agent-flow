@@ -62,7 +62,7 @@ func TestAgentTurnValidatorRecordsTheValidationRunnerErrorInTheDiagnosticsSink(t
 	}
 }
 
-func TestAgentTurnValidatorKeepsTheToolFailureCauseOutOfItsDiagnosticsSink(t *testing.T) {
+func TestAgentTurnValidatorRecordsOnlyTheValidationRunnerError(t *testing.T) {
 	runner, err := NewValidationRunner(fakeReader{selection: []string{"failing"}}, fakeValidator{name: "failing", err: errors.New("tool output")})
 	if err != nil {
 		t.Fatal(err)

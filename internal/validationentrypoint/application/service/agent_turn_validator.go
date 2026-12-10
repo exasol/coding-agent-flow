@@ -7,7 +7,7 @@ import (
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/domain"
 )
 
-// runnerErrorValidation is the validation name of a recorded Validation Runner error, which belongs to no Validation.
+// Validation name of a recorded Validation Runner error: empty, because the error concerns the whole run.
 const runnerErrorValidation = ""
 
 // AgentTurnValidator validates the Target Project of a Stop Event and returns a Turn Decision. It keeps no state between

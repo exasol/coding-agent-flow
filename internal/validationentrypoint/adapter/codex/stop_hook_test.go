@@ -97,6 +97,7 @@ func TestHandleLetsTheAgentStopWhenTheValidationEndsEarly(t *testing.T) {
 	assertJSONEqual(t, "interrupted", `{}`, stdout)
 }
 
+// [utest -> dsn~stop-hook-call~2]
 func TestHandleReportsTheTargetProjectFinderError(t *testing.T) {
 	for continuationActive, want := range map[bool]string{
 		false: `{"decision":"block","reason":"CAF could not run the validations: E-CAF-14."}`,

@@ -1,4 +1,4 @@
-// Package diagnosticswriter writes the raw cause of a tool failure to a writer, such as standard error.
+// Package diagnosticswriter writes recorded diagnostics to a writer, such as standard error.
 package diagnosticswriter
 
 import (

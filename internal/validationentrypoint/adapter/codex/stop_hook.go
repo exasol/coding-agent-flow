@@ -21,7 +21,7 @@ type targetProjectFinder interface {
 	Find(start domain.StartDirectory) (global.TargetProject, bool, error)
 }
 
-// Answers Codex Stop events with the Agent Turn Validator. It keeps no state between calls.
+// Answers Codex Stop events with the Agent Turn Validator. Each call is independent.
 type StopHook struct {
 	finder    targetProjectFinder
 	validator turnValidator
@@ -32,8 +32,8 @@ func NewStopHook(finder targetProjectFinder, validator turnValidator) StopHook {
 	return StopHook{finder: finder, validator: validator}
 }
 
-// Reads one Stop event from input and writes one Stop response to output. Raw causes go to diagnostics. Returns an
-// error only when the response cannot be written.
+// Reads one Stop event from input and writes one Stop response to output. Raw causes go to diagnostics. Returns the
+// error of writing the response.
 func (hook StopHook) Handle(ctx context.Context, input io.Reader, output io.Writer, diagnostics io.Writer) error {
 	// [impl -> dsn~stop-hook-call~2]
 	start, continuationActive, err := DecodeStop(input)
@@ -51,7 +51,7 @@ func (hook StopHook) Handle(ctx context.Context, input io.Reader, output io.Writ
 	}
 	decision, err := hook.validator.Validate(ctx, domain.NewStopEvent(targetProject, continuationActive))
 	if err != nil {
-		// The Agent Turn Validator returns an error only when ctx ends, so there is no Validation Report to act on.
+		// An error from the Agent Turn Validator means that ctx ended, so the agent may stop.
 		fmt.Fprintln(diagnostics, "CAF stopped before the validation ended")
 		return EncodeStop(domain.TurnDecision{}, output)
 	}
