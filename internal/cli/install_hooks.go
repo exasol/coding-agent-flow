@@ -1,17 +1,13 @@
 package cli
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"io"
 
-	"github.com/exasol/coding-agent-flow/internal/global"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/codex"
+	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/domain"
 )
-
-// targetProjectFinder discovers a Target Project from a starting directory.
-type targetProjectFinder func(string) (global.TargetProject, error)
 
 // runInstallHooks parses the public Stop Hook installation command.
 //
@@ -26,6 +22,7 @@ func runInstallHooks(
 	stdout io.Writer,
 	stderr io.Writer,
 	getwd func() (string, error),
+	finder targetProjectFinder,
 ) int {
 	if len(args) == 0 || args[0] != "hooks" {
 		fmt.Fprintln(stderr, "Usage: caf install hooks --agent codex [--scope user|project]")
@@ -49,7 +46,7 @@ func runInstallHooks(
 		return exitToolFailure
 	}
 
-	return runInstallCodexHooks(*scope, stdout, stderr, getwd)
+	return runInstallCodexHooks(*scope, stdout, stderr, getwd, finder)
 }
 
 // runInstallCodexHooks installs the Codex Stop Hook in the selected scope.
@@ -62,20 +59,6 @@ func runInstallHooks(
 //
 // [impl -> dsn~codex-stop-hook-installation~1]
 func runInstallCodexHooks(
-	scope string,
-	stdout io.Writer,
-	stderr io.Writer,
-	getwd func() (string, error),
-) int {
-	return runInstallCodexHooksWithFinder(scope, stdout, stderr, getwd, findTargetProject)
-}
-
-// runInstallCodexHooksWithFinder runs installation with an explicit Target Project finder.
-//
-//   - Production passes the repository's Target Project finder.
-//   - Tests pass deterministic finders for discovery failures.
-//   - Every finder error stops installation before path selection or file access.
-func runInstallCodexHooksWithFinder(
 	scope string,
 	stdout io.Writer,
 	stderr io.Writer,
@@ -113,12 +96,12 @@ func stopHookConfigurationPath(scope string, getwd func() (string, error), finde
 			return "", fmt.Errorf("determine working directory: %w", err)
 		}
 
-		targetProject, err := finder(workingDirectory)
+		targetProject, found, err := finder.Find(domain.NewStartDirectory(workingDirectory))
 		if err != nil {
-			if errors.Is(err, errProjectNotConfigured) {
-				return "", targetProjectError(err)
-			}
-			return "", err
+			return "", targetProjectError(err)
+		}
+		if !found {
+			return "", targetProjectError(errProjectNotConfigured)
 		}
 		return codex.ProjectStopHookConfigurationPath(targetProject), nil
 	default:

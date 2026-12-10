@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/exasol/coding-agent-flow/internal/global"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/codex"
 )
 
@@ -28,7 +27,7 @@ func TestRunInstallCodexHooksUsesUserScopeByDefault(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	exit := runInstallCodexHooks("", &stdout, &stderr, func() (string, error) {
 		return t.TempDir(), nil
-	})
+	}, projectFinder())
 
 	if exit != exitSuccess || stderr.String() != "" {
 		t.Fatalf("got exit %d and stderr %q", exit, stderr.String())
@@ -46,14 +45,14 @@ func TestRunInstallCodexHooksUsesUserScopeByDefault(t *testing.T) {
 
 // TestRunInstallCodexHooksUsesDiscoveredProjectScope checks project installation.
 //
-//   - The working directory is nested inside a configured Target Project.
-//   - Project scope discovers the nearest .caf.yaml.
+//   - The working directory is nested inside a Target Project.
+//   - The Target Project Finder returns the project root.
 //   - The Stop Hook is installed in the Target Project's .codex directory.
 //   - No user configuration is accessed.
 //
 // [utest -> dsn~codex-stop-hook-installation~1]
 func TestRunInstallCodexHooksUsesDiscoveredProjectScope(t *testing.T) {
-	projectRoot := projectWithConfiguration(t)
+	projectRoot := t.TempDir()
 	workingDirectory := filepath.Join(projectRoot, "nested")
 	if err := os.Mkdir(workingDirectory, 0o700); err != nil {
 		t.Fatal(err)
@@ -63,7 +62,7 @@ func TestRunInstallCodexHooksUsesDiscoveredProjectScope(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	exit := runInstallCodexHooks("project", &stdout, &stderr, func() (string, error) {
 		return workingDirectory, nil
-	})
+	}, &fakeTargetProjectFinder{root: projectRoot, found: true})
 
 	if exit != exitSuccess || stderr.String() != "" {
 		t.Fatalf("got exit %d and stderr %q", exit, stderr.String())
@@ -95,7 +94,7 @@ func TestRunInstallCodexHooksReportsAlreadyInstalled(t *testing.T) {
 	var firstStdout, firstStderr bytes.Buffer
 	firstExit := runInstallCodexHooks("", &firstStdout, &firstStderr, func() (string, error) {
 		return t.TempDir(), nil
-	})
+	}, projectFinder())
 	if firstExit != exitSuccess || firstStderr.String() != "" {
 		t.Fatalf("first installation: exit %d, stderr %q", firstExit, firstStderr.String())
 	}
@@ -109,7 +108,7 @@ func TestRunInstallCodexHooksReportsAlreadyInstalled(t *testing.T) {
 	var secondStdout, secondStderr bytes.Buffer
 	secondExit := runInstallCodexHooks("", &secondStdout, &secondStderr, func() (string, error) {
 		return t.TempDir(), nil
-	})
+	}, projectFinder())
 
 	if secondExit != exitSuccess || secondStderr.String() != "" {
 		t.Fatalf("second installation: exit %d, stderr %q", secondExit, secondStderr.String())
@@ -150,7 +149,7 @@ func TestRunInstallCodexHooksReportsUnavailableCAF(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	exit := runInstallCodexHooks("", &stdout, &stderr, func() (string, error) {
 		return t.TempDir(), nil
-	})
+	}, projectFinder())
 
 	if exit != exitToolFailure || stdout.String() != "" {
 		t.Fatalf("got exit %d and stdout %q", exit, stdout.String())
@@ -183,7 +182,7 @@ func TestRunInstallCodexHooksRejectsUnsupportedScope(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	exit := runInstallCodexHooks("repository", &stdout, &stderr, func() (string, error) {
 		return t.TempDir(), nil
-	})
+	}, projectFinder())
 
 	if exit != exitToolFailure || stdout.String() != "" {
 		t.Fatalf("got exit %d and stdout %q", exit, stdout.String())
@@ -207,12 +206,10 @@ func TestRunInstallCodexHooksRejectsUnsupportedScope(t *testing.T) {
 //
 // [utest -> dsn~codex-stop-hook-installation~1]
 func TestRunInstallCodexHooksReportsMissingTargetProject(t *testing.T) {
-	finder := func(string) (global.TargetProject, error) {
-		return global.TargetProject{}, errProjectNotConfigured
-	}
+	finder := &fakeTargetProjectFinder{}
 
 	var stdout, stderr bytes.Buffer
-	exit := runInstallCodexHooksWithFinder("project", &stdout, &stderr, func() (string, error) {
+	exit := runInstallCodexHooks("project", &stdout, &stderr, func() (string, error) {
 		return t.TempDir(), nil
 	}, finder)
 
@@ -234,12 +231,10 @@ func TestRunInstallCodexHooksReportsMissingTargetProject(t *testing.T) {
 // [utest -> dsn~codex-stop-hook-installation~1]
 func TestRunInstallCodexHooksReportsTargetProjectDiscoveryError(t *testing.T) {
 	discoveryError := errors.New("Target Project discovery failed")
-	finder := func(string) (global.TargetProject, error) {
-		return global.TargetProject{}, discoveryError
-	}
+	finder := &fakeTargetProjectFinder{err: discoveryError}
 
 	var stdout, stderr bytes.Buffer
-	exit := runInstallCodexHooksWithFinder("project", &stdout, &stderr, func() (string, error) {
+	exit := runInstallCodexHooks("project", &stdout, &stderr, func() (string, error) {
 		return t.TempDir(), nil
 	}, finder)
 
@@ -270,6 +265,7 @@ func TestRunRoutesCodexStopHookInstallation(t *testing.T) {
 		[]string{"install", "hooks", "--agent", "codex"},
 		"",
 		t.TempDir(),
+		projectFinder(),
 		&fakeValidationRunner{},
 		&fakeAgentTurnValidator{},
 	)
@@ -317,6 +313,7 @@ func TestRunRejectsInvalidInstallHooksInput(t *testing.T) {
 				test.arguments,
 				"",
 				t.TempDir(),
+				projectFinder(),
 				&fakeValidationRunner{},
 				&fakeAgentTurnValidator{},
 			)
@@ -341,7 +338,7 @@ func TestRunRejectsInvalidInstallHooksInput(t *testing.T) {
 //
 // [utest -> req~codex-stop-hook-installation~1]
 func TestRunUsageListsInstallHooks(t *testing.T) {
-	exit, stdout, stderr := run(t, nil, "", t.TempDir(), &fakeValidationRunner{}, &fakeAgentTurnValidator{})
+	exit, stdout, stderr := run(t, nil, "", t.TempDir(), projectFinder(), &fakeValidationRunner{}, &fakeAgentTurnValidator{})
 
 	if exit != exitToolFailure || stdout != "" {
 		t.Fatalf("got exit %d and stdout %q", exit, stdout)

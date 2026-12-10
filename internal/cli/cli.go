@@ -44,7 +44,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer, 
 ) int {
 	if len(args) > 0 && args[0] == "install" {
 		// [impl -> dsn~codex-stop-hook-installation~1]
-		return runInstallHooks(args[1:], stdout, stderr, getwd)
+		return runInstallHooks(args[1:], stdout, stderr, getwd, finder)
 	}
 	// [impl -> dsn~validation-command~1]
 	if len(args) == 0 || args[0] != "validate" {
