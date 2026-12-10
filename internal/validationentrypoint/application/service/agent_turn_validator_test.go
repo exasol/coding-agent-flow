@@ -62,7 +62,7 @@ func TestAgentTurnValidatorRecordsTheValidationRunnerErrorInTheDiagnosticsSink(t
 	}
 }
 
-func TestAgentTurnValidatorPassesTheDiagnosticsSinkToTheValidationRunner(t *testing.T) {
+func TestAgentTurnValidatorKeepsTheToolFailureCauseOutOfItsDiagnosticsSink(t *testing.T) {
 	runner, err := NewValidationRunner(fakeReader{selection: []string{"failing"}}, fakeValidator{name: "failing", err: errors.New("tool output")})
 	if err != nil {
 		t.Fatal(err)
@@ -74,8 +74,8 @@ func TestAgentTurnValidatorPassesTheDiagnosticsSinkToTheValidationRunner(t *test
 		t.Fatal(err)
 	}
 
-	if sink["failing"] != "tool output" {
-		t.Fatalf("got diagnostics %q, want the validator error", sink["failing"])
+	if len(sink) != 0 {
+		t.Fatalf("got diagnostics %v, want none", sink)
 	}
 }
 

@@ -13,18 +13,19 @@ const runnerErrorValidation = ""
 // AgentTurnValidator validates the Target Project of a Stop Event and returns a Turn Decision. It keeps no state between
 // calls.
 type AgentTurnValidator struct {
-	runner ValidationRunner
+	runner      ValidationRunner
+	diagnostics port.DiagnosticsSink
 }
 
 // NewAgentTurnValidator creates an AgentTurnValidator that validates with the runner.
 func NewAgentTurnValidator(runner ValidationRunner) AgentTurnValidator {
-	return AgentTurnValidator{runner: runner}
+	return AgentTurnValidator{runner: runner, diagnostics: discardedDiagnostics{}}
 }
 
-// Returns the validator with the sink that receives the raw cause of each tool failure and of each Validation Runner
-// error.
+// Returns the validator with the sink that receives the raw cause of each Validation Runner error. The raw cause of a
+// tool failure goes to the DiagnosticsSink of the runner.
 func (validator AgentTurnValidator) WithDiagnosticsSink(sink port.DiagnosticsSink) AgentTurnValidator {
-	validator.runner = validator.runner.WithDiagnosticsSink(sink)
+	validator.diagnostics = sink
 	return validator
 }
 
@@ -37,7 +38,7 @@ func (validator AgentTurnValidator) Validate(ctx context.Context, event domain.S
 		return domain.TurnDecision{}, ctxErr
 	}
 	if err != nil {
-		validator.runner.record(runnerErrorValidation, err.Error())
+		record(validator.diagnostics, runnerErrorValidation, err.Error())
 		return domain.NewFailedTurnDecision(event, errorCode(err)), nil
 	}
 	return domain.NewTurnDecision(event, report, validator.runner.validationNames()), nil

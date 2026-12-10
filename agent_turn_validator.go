@@ -39,8 +39,8 @@ func NewAgentTurnValidator() (AgentTurnValidator, error) {
 	return service.NewAgentTurnValidator(runner), nil
 }
 
-// Creates an AgentTurnValidator that validates with runner and writes the raw cause of each tool failure and of each
-// Validation Runner error to diagnostics.
+// Creates an AgentTurnValidator that validates with runner and writes the raw cause of each Validation Runner error to
+// diagnostics.
 func NewDiagnosingAgentTurnValidator(runner ValidationRunner, diagnostics io.Writer) AgentTurnValidator {
 	return service.NewAgentTurnValidator(runner).WithDiagnosticsSink(diagnosticswriter.NewSink(diagnostics))
 }
