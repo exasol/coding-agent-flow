@@ -26,3 +26,8 @@ type ConfigurationReader interface {
 	// ValidationSelection returns the selected Validation Names in order, without leading or trailing whitespace.
 	ValidationSelection(ctx context.Context, targetProject global.TargetProject) ([]string, error)
 }
+
+// TargetProjectLocator finds the nearest directory from start up to the filesystem root that holds .caf.yaml.
+type TargetProjectLocator interface {
+	Locate(start domain.StartDirectory) (global.TargetProject, bool, error)
+}

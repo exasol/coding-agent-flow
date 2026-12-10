@@ -155,6 +155,13 @@ func NewOFTTracingValidator() OFTTracingValidator {
 * archunit checks that each layer has at least one package and that the layers depend inward: the domain refers only to itself, `internal/global/`, and the standard library; the port avoids the service and the adapters; the service avoids the adapters; the adapters avoid the service.
 * `go/parser` checks that the domain, the port, and the service avoid `os` and `net`. archunit applies its rules to module packages only.
 
+The CLI receives the services of all domains from the root package. The test also checks `internal/cli/` and its sub-packages:
+
+* archunit checks that the CLI has at least one package and avoids the services of all domains and `internal/global/filesystem/`.
+* `go/parser` checks that the CLI avoids `os` and `net`.
+
+`doc/design/architecture.md` describes these rules as OFT `constr` items, and each test traces the item it checks.
+
 ### Adding a Domain
 
 1. Create `internal/<domain>/` with the four layers.
