@@ -42,20 +42,27 @@ func TestLocateJarKeepsTheFirstMavenOutput(t *testing.T) {
 	}
 }
 
-// configuredJar configures OPENFASTTRACE_JAR with an empty file and puts a java script first on the PATH that prints
-// helpOutput and exits with exitCode for "java -jar <jar> help".
-func configuredJar(t *testing.T, helpOutput string, exitCode int) string {
+// fakeOpenFastTraceHelp puts a java script first on the PATH that prints helpOutput and exits with exitCode for
+// "java -jar <jar> help".
+func fakeOpenFastTraceHelp(t *testing.T, helpOutput string, exitCode int) {
 	t.Helper()
 	directory := t.TempDir()
 	script := fmt.Sprintf("#!/bin/sh\nprintf '%%s\\n' '%s'\nexit %d\n", helpOutput, exitCode)
 	if err := os.WriteFile(filepath.Join(directory, "java"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	t.Setenv("PATH", directory+string(os.PathListSeparator)+os.Getenv("PATH"))
+}
+
+// configuredJar configures OPENFASTTRACE_JAR with an empty file and a java script that reports the given result.
+func configuredJar(t *testing.T, helpOutput string, exitCode int) string {
+	t.Helper()
+	directory := t.TempDir()
+	fakeOpenFastTraceHelp(t, helpOutput, exitCode)
 	jar := filepath.Join(directory, "openfasttrace.jar")
 	if err := os.WriteFile(jar, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("PATH", directory+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv(jarEnvironmentVariable, jar)
 	return jar
 }
@@ -168,6 +175,7 @@ func recordedCalls(t *testing.T, calls string) string {
 func TestLocateJarInRepositoryDownloadsIntoTheGivenRepository(t *testing.T) {
 	repository := t.TempDir()
 	calls := fakeMaven(t, true, 0)
+	fakeOpenFastTraceHelp(t, "OpenFastTrace "+openFastTraceVersion, 0)
 
 	jar, err := locateJarInRepository(context.Background(), repository)
 
@@ -188,6 +196,7 @@ func TestLocateJarInRepositoryDownloadsIntoTheGivenRepository(t *testing.T) {
 func TestLocateJarInRepositoryUsesACachedJarWithoutMaven(t *testing.T) {
 	repository := t.TempDir()
 	calls := fakeMaven(t, true, 0)
+	fakeOpenFastTraceHelp(t, "OpenFastTrace "+openFastTraceVersion, 0)
 	cached, err := locateJarInRepository(context.Background(), repository)
 	if err != nil {
 		t.Fatal(err)
@@ -200,6 +209,44 @@ func TestLocateJarInRepositoryUsesACachedJarWithoutMaven(t *testing.T) {
 
 	if err != nil || jar != cached || recordedCalls(t, calls) != "" {
 		t.Fatalf("expected the cached JAR without a Maven run, got %q, %v, calls %q", jar, err, recordedCalls(t, calls))
+	}
+}
+
+// Cached and newly downloaded JARs must report the version whose output CAF parses.
+func TestLocateJarInRepositoryRefusesAnUnsupportedVersion(t *testing.T) {
+	for name, test := range map[string]struct {
+		arrange   func(t *testing.T, repository string) string
+		usesMaven bool
+	}{
+		"cached JAR": {func(t *testing.T, repository string) string {
+			t.Helper()
+			jar := filepath.Join(repository, "org", "itsallcode", "openfasttrace", "openfasttrace", openFastTraceVersion, "openfasttrace-"+openFastTraceVersion+".jar")
+			if err := os.MkdirAll(filepath.Dir(jar), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(jar, nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			return ""
+		}, false},
+		"downloaded JAR": {func(t *testing.T, _ string) string {
+			return fakeMaven(t, true, 0)
+		}, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			repository := t.TempDir()
+			calls := test.arrange(t, repository)
+			fakeOpenFastTraceHelp(t, "OpenFastTrace 4.10.0", 0)
+
+			_, err := locateJarInRepository(context.Background(), repository)
+
+			if err == nil || !strings.Contains(err.Error(), "reports OpenFastTrace 4.10.0") || !strings.Contains(err.Error(), "want "+openFastTraceVersion) {
+				t.Fatalf("expected an unsupported-version error, got %v", err)
+			}
+			if test.usesMaven && recordedCalls(t, calls) == "" {
+				t.Fatal("expected Maven to download the JAR")
+			}
+		})
 	}
 }
 
@@ -218,6 +265,7 @@ func TestLocateJarUsesTheMavenRepositoryInTheHomeDirectory(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv(jarEnvironmentVariable, "")
 	calls := fakeMaven(t, true, 0)
+	fakeOpenFastTraceHelp(t, "OpenFastTrace "+openFastTraceVersion, 0)
 
 	jar, err := locateJar(context.Background())
 
@@ -243,6 +291,7 @@ func TestLocateJarInRepositoryRunsMavenOutsideTheWorkingDirectory(t *testing.T) 
 	}
 	t.Chdir(project)
 	calls := fakeMaven(t, true, 0)
+	fakeOpenFastTraceHelp(t, "OpenFastTrace "+openFastTraceVersion, 0)
 
 	if _, err := locateJarInRepository(context.Background(), t.TempDir()); err != nil {
 		t.Fatal(err)
