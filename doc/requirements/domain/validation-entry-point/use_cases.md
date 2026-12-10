@@ -43,3 +43,9 @@ Scenarios: [Agent Continuation Limiter](../../scenarios/validation-entry-point/a
 The CAF Caller starts `caf validate` in a Start Directory. The Target Project Finder returns the nearest directory from the Start Directory up to the filesystem root that contains `.caf.yaml`, or reports that there is none. For a Start Directory that is empty, missing, unreadable, or no directory, it returns an error that names the Start Directory.
 
 Scenarios: [Target Project Finder](../../scenarios/validation-entry-point/target-project-discovery/target-project-finder/)
+
+## Codex Stop Hook Installer
+
+The CAF Caller requests installation for the user or Target Project configuration. The Codex Stop Hook Installer installs the versioned Stop Hook definition in the selected configuration while preserving existing settings and avoiding duplicate command handlers.
+
+Scenarios: [Codex Stop Hook Installer](../../scenarios/validation-entry-point/codex-stop-hook-installation/codex-stop-hook-installer/)
