@@ -42,9 +42,13 @@ type agentTurnValidator interface {
 func Run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer,
 	getwd func() (string, error), finder targetProjectFinder, runner validationRunner, turnValidator agentTurnValidator,
 ) int {
+	if len(args) > 0 && args[0] == "install" {
+		// [impl -> dsn~codex-stop-hook-installation~1]
+		return runInstallHooks(args[1:], stdout, stderr, getwd, finder)
+	}
 	// [impl -> dsn~validation-command~1]
 	if len(args) == 0 || args[0] != "validate" {
-		fmt.Fprintln(stderr, "Usage: caf validate [--agent codex]")
+		writeUsage(stderr)
 		return exitToolFailure
 	}
 
@@ -67,6 +71,12 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer, 
 		return exitToolFailure
 	}
 	return runCodex(ctx, stdin, stdout, stderr, finder, turnValidator)
+}
+
+// writeUsage prints every supported top-level CAF command.
+func writeUsage(output io.Writer) {
+	fmt.Fprintln(output, "Usage: caf validate [--agent codex]")
+	fmt.Fprintln(output, "       caf install hooks --agent codex [--scope user|project]")
 }
 
 func runCodex(ctx context.Context, stdin io.Reader, stdout io.Writer, stderr io.Writer, finder targetProjectFinder,

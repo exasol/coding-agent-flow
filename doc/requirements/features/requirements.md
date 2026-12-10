@@ -192,6 +192,20 @@ Needs: dsn, scn, impl, utest
 
 Rationale: A Target Project file can hold a credential, and CAF errors and responses appear in CLI output, hook output, and logs.
 
+## Codex Stop Hook Installation
+
+`req~codex-stop-hook-installation~1`
+
+CAF installs its Codex Stop Hook in the Codex configuration selected by the CAF Caller when the caller requests installation.
+
+Covers:
+
+- `feat~validation-entry-point~1`
+
+Needs: dsn, scn, impl, utest
+
+Rationale: The CAF Caller controls whether and where CAF changes the Codex configuration.
+
 ## Agent Turn Validation
 
 `req~agent-turn-validation~1`
