@@ -44,21 +44,38 @@ func TestAgentTurnValidatorNamesTheErrorCodeOfAValidationRunnerError(t *testing.
 	}
 }
 
-func TestAgentTurnValidatorReportsValidationRunnerError(t *testing.T) {
-	cause := errors.New("broken configuration")
-	runner, err := NewValidationRunner(fakeReader{err: cause})
+func TestAgentTurnValidatorRecordsTheValidationRunnerErrorInTheDiagnosticsSink(t *testing.T) {
+	runner, err := NewValidationRunner(fakeReader{err: errors.New("broken /home/user/project/.caf.yaml")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	var reported error
-	validator := NewAgentTurnValidator(runner).WithErrorReporter(func(err error) {
-		reported = err
-	})
+	sink := recordingSink{}
 
-	_, err = validator.Validate(context.Background(), domain.NewStopEvent(global.NewTargetProject("project"), false))
+	decision, err := NewAgentTurnValidator(runner).WithDiagnosticsSink(sink).
+		Validate(context.Background(), domain.NewStopEvent(global.NewTargetProject("project"), false))
 
-	if err != nil || !errors.Is(reported, cause) {
-		t.Fatalf("got validation error %v and reported error %v, want reported cause", err, reported)
+	if err != nil || sink[runnerErrorValidation] != "broken /home/user/project/.caf.yaml" {
+		t.Fatalf("got error %v and diagnostics %q, want the Validation Runner error", err, sink[runnerErrorValidation])
+	}
+	if strings.Contains(decision.Reason(), "/home/user") {
+		t.Errorf("the reason %q contains the cause", decision.Reason())
+	}
+}
+
+func TestAgentTurnValidatorRecordsOnlyTheValidationRunnerError(t *testing.T) {
+	runner, err := NewValidationRunner(fakeReader{selection: []string{"failing"}}, fakeValidator{name: "failing", err: errors.New("tool output")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sink := recordingSink{}
+
+	if _, err := NewAgentTurnValidator(runner).WithDiagnosticsSink(sink).
+		Validate(context.Background(), domain.NewStopEvent(global.NewTargetProject("project"), false)); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(sink) != 0 {
+		t.Fatalf("got diagnostics %v, want none", sink)
 	}
 }
 

@@ -150,11 +150,16 @@ func (runner ValidationRunner) run(ctx context.Context, targetProject global.Tar
 
 // record passes the first MaximumDiagnosticsSize bytes of the diagnostics, as valid UTF-8, to the DiagnosticsSink.
 func (runner ValidationRunner) record(name, diagnostics string) {
+	record(runner.diagnostics, name, diagnostics)
+}
+
+// record passes the first MaximumDiagnosticsSize bytes of the diagnostics, as valid UTF-8, to the sink.
+func record(sink port.DiagnosticsSink, name, diagnostics string) {
 	if len(diagnostics) > MaximumDiagnosticsSize {
 		diagnostics = diagnostics[:MaximumDiagnosticsSize]
 		for !utf8.ValidString(diagnostics) {
 			diagnostics = diagnostics[:len(diagnostics)-1]
 		}
 	}
-	runner.diagnostics.Record(name, diagnostics)
+	sink.Record(name, diagnostics)
 }
