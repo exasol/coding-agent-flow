@@ -196,7 +196,7 @@ Rationale: A Target Project file can hold a credential, and CAF errors and respo
 
 `req~codex-stop-hook-installation~1`
 
-When the CAF Caller runs `caf install hooks --agent codex`, CAF installs its Codex Stop Hook in the Codex configuration selected by `--scope`. The `user` scope selects the CAF Caller's user configuration. The `project` scope selects the discovered Target Project configuration. The default scope is `user`.
+CAF installs its Codex Stop Hook in the Codex configuration selected by the CAF Caller when the caller requests installation.
 
 Covers:
 
@@ -204,7 +204,7 @@ Covers:
 
 Needs: dsn, scn, impl, utest
 
-Rationale: The CAF Caller controls where CAF changes the Codex configuration.
+Rationale: The CAF Caller controls whether and where CAF changes the Codex configuration.
 
 ## Agent Turn Validation
 
