@@ -99,32 +99,30 @@ Needs: impl, utest
 
 Rationale: Codex runs the command in the session working directory and sends the Stop event through standard input, so CAF can discover the Target Project and use the existing Codex validation interface.
 
-## Codex Stop Hook Installation 
+## Codex Stop Hook Installation
 
-dsn~codex-stop-hook-installation~1 
+`dsn~codex-stop-hook-installation~1`
 
-`caf install hooks --agent codex` [--scope user|project] installs the versioned Codex Stop Hook definition. The default scope is `user`. 
+`caf install hooks --agent codex [--scope user|project]` installs the versioned Codex Stop Hook definition. The default scope is `user`.
 
-| Scope | Configuration file                                                                                                   |
-| --- |----------------------------------------------------------------------------------------------------------------------|
-| `user` | `$CODEX_HOME/hooks.json`, or `<user-home>/.codex/hooks.json` when `$CODEX_HOME` is unset                             |
+| Scope | Configuration file |
+| --- | --- |
+| `user` | `$CODEX_HOME/hooks.json`, or `<user-home>/.codex/hooks.json` when `$CODEX_HOME` is unset |
 | `project` | `<target-project-root>/.codex/hooks.json`, where CAF discovers the Target Project from the current working directory |
 
-Before changing the configuration, CAF verifies that the `caf` command is available on `PATH`, because the installed hook invokes `caf validate --agent codex`. 
+Before changing the configuration, CAF verifies that the `caf` command is available on `PATH`, because the installed hook invokes `caf validate --agent codex`.
 
-When the configuration file is missing, CAF creates it with the Stop Hook definition. When the file exists, CAF requires a valid JSON object and preserves its existing settings and hooks. CAF adds the versioned hook group to `hooks.Stop` only when no `Stop` command handler
-already invokes `caf validate --agent codex`. 
+When the configuration file is missing, CAF creates it with the Stop Hook definition. When the file exists, CAF requires a valid JSON object and preserves its existing settings and hooks. CAF adds the versioned hook group to `hooks.Stop` only when no Stop command handler already invokes `caf validate --agent codex`.
 
-Successful installation and an already-installed hook exit with 0 and writes a message to standard output. An unsupported scope, unavailable `caf` command, Target Project discovery failure, invalid configuration, or filesystem failure exits with 2 and writes an error to
-standard error. CAF performs no configuration write until command availability, path resolution, JSON parsing, and hook merging succeed. 
+Successful installation and an already-installed hook both exit with status 0 and write a message to standard output. An unsupported scope, unavailable `caf` command, Target Project discovery failure, invalid configuration, or filesystem failure exits with status 2 and writes an error to standard error. CAF performs no configuration write until command availability, path resolution, JSON parsing, and hook merging succeed.
 
-Idempotency applies only to the selected configuration file. 
+Idempotency applies only to the selected configuration file.
 
-Covers: 
+Covers:
 
-- `req~codex-stop-hook-installation~1 `
+- `req~codex-stop-hook-installation~1`
 
-Needs: impl, utest, itest 
+Needs: impl, utest, itest
 
 Rationale: The installer reuses the versioned hook definition while preserving the caller's existing Codex configuration.
 
