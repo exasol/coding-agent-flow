@@ -53,7 +53,7 @@ func TestArgumentsCheckExternalLinksWithRateLimitedURLsAsValid(t *testing.T) {
 	}
 }
 
-// [utest -> req~target-project-read-only~1]
+// [utest -> req~target-project-read-only~2]
 func TestWriteConfigurationDisablesTheCacheOutsideTheTargetProject(t *testing.T) {
 	configuration, err := writeConfiguration()
 	if err != nil {

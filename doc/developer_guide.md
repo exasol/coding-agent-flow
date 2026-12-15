@@ -43,6 +43,7 @@ caf install hooks --agent codex
 ```
 
 This writes to `$CODEX_HOME/hooks.json`. When `CODEX_HOME` is unset, CAF uses `~/.codex/hooks.json`.
+In a project without `.caf.yaml`, the user-level hook lets the agent stop without validation.
 
 Install the Stop Hook for the discovered Target Project:
 
@@ -53,6 +54,7 @@ caf install hooks --agent codex --scope project
 CAF searches from the current working directory toward the filesystem root for the nearest `.caf.yaml` and writes the hook to `<target-project>/.codex/hooks.json`.
 
 The installer preserves existing settings and hooks. Running it again succeeds without adding another `caf validate --agent codex` handler. If `caf` is unavailable on `PATH`, the configuration remains unchanged.
+If a user-level `hooks.json` is a symbolic link, the installer updates its target and preserves the link and the target's permissions. Project installation rejects paths that resolve outside the Target Project.
 
 Open `/hooks` in Codex to review and trust the installed hook. The hook uses the Stop event working directory to discover the Target Project, so it does not store a project path or validation settings.
 

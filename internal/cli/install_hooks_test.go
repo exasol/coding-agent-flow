@@ -157,7 +157,52 @@ func TestRunInstallCodexHooksReportsUnavailableCAF(t *testing.T) {
 	if !strings.Contains(stderr.String(), "caf command is not available on PATH") {
 		t.Fatalf("unexpected stderr: %q", stderr.String())
 	}
+	if !strings.Contains(stderr.String(), "E-CAF-18") {
+		t.Fatalf("stderr has no stable error code: %q", stderr.String())
+	}
 
+	content, err := os.ReadFile(configurationPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(content, existing) {
+		t.Fatal("expected the configuration to remain unchanged")
+	}
+}
+
+// TestRunInstallCodexHooksReportsInvalidConfigurationSafely checks public configuration diagnostics.
+//
+//   - The existing hooks.json contains invalid JSON and a synthetic secret.
+//   - Installation returns the tool-failure exit status and E-CAF-19.
+//   - The diagnostic does not quote the configuration content.
+//   - The configuration remains byte-for-byte unchanged.
+//
+// [utest -> dsn~codex-stop-hook-installation~1]
+func TestRunInstallCodexHooksReportsInvalidConfigurationSafely(t *testing.T) {
+	codexHome := t.TempDir()
+	configurationPath := filepath.Join(codexHome, "hooks.json")
+	secret := "SYNTHETIC-SECRET"
+	existing := []byte(`{"token":"` + secret)
+	if err := os.WriteFile(configurationPath, existing, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CODEX_HOME", codexHome)
+	addTestCAFToPath(t)
+
+	var stdout, stderr bytes.Buffer
+	exit := runInstallCodexHooks("", &stdout, &stderr, func() (string, error) {
+		return t.TempDir(), nil
+	}, projectFinder())
+
+	if exit != exitToolFailure || stdout.String() != "" {
+		t.Fatalf("got exit %d and stdout %q", exit, stdout.String())
+	}
+	if !strings.Contains(stderr.String(), "E-CAF-19") {
+		t.Fatalf("stderr has no stable error code: %q", stderr.String())
+	}
+	if strings.Contains(stderr.String(), secret) {
+		t.Fatalf("stderr quotes configuration content: %q", stderr.String())
+	}
 	content, err := os.ReadFile(configurationPath)
 	if err != nil {
 		t.Fatal(err)
@@ -242,6 +287,29 @@ func TestRunInstallCodexHooksReportsTargetProjectDiscoveryError(t *testing.T) {
 		t.Fatalf("got exit %d and stdout %q", exit, stdout.String())
 	}
 	if !strings.Contains(stderr.String(), discoveryError.Error()) {
+		t.Fatalf("unexpected stderr: %q", stderr.String())
+	}
+}
+
+// TestRunInstallCodexHooksReportsWorkingDirectoryError checks project discovery setup failure.
+//
+//   - The operating-system working-directory lookup fails.
+//   - Installation returns the tool-failure exit status.
+//   - The standard Target Project error code and the original cause are reported.
+//
+// [utest -> dsn~codex-stop-hook-installation~1]
+func TestRunInstallCodexHooksReportsWorkingDirectoryError(t *testing.T) {
+	workingDirectoryError := errors.New("working directory is unavailable")
+
+	var stdout, stderr bytes.Buffer
+	exit := runInstallCodexHooks("project", &stdout, &stderr, func() (string, error) {
+		return "", workingDirectoryError
+	}, projectFinder())
+
+	if exit != exitToolFailure || stdout.String() != "" {
+		t.Fatalf("got exit %d and stdout %q", exit, stdout.String())
+	}
+	if !strings.Contains(stderr.String(), targetProjectErrorCode) || !strings.Contains(stderr.String(), workingDirectoryError.Error()) {
 		t.Fatalf("unexpected stderr: %q", stderr.String())
 	}
 }

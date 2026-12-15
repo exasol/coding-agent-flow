@@ -1,11 +1,24 @@
 package codex
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 )
 
 const stopHookCommand = "caf validate --agent codex"
+
+// encodeConfigurationJSON writes readable JSON without HTML-escaping command characters.
+func encodeConfigurationJSON(value any, indent string) ([]byte, error) {
+	var buffer bytes.Buffer
+	encoder := json.NewEncoder(&buffer)
+	encoder.SetEscapeHTML(false)
+	encoder.SetIndent("", indent)
+	if err := encoder.Encode(value); err != nil {
+		return nil, err
+	}
+	return bytes.TrimSuffix(buffer.Bytes(), []byte("\n")), nil
+}
 
 // mergeStopHookConfiguration adds the CAF Stop Hook to a Codex configuration.
 //
@@ -68,20 +81,20 @@ func mergeStopHookConfiguration(existing []byte) ([]byte, bool, error) {
 
 	stopHookGroups = append(stopHookGroups, cafStopHookGroups...)
 
-	encodedStopHooks, err := json.Marshal(stopHookGroups)
+	encodedStopHooks, err := encodeConfigurationJSON(stopHookGroups, "")
 	if err != nil {
 		return nil, false, err
 	}
 	hooks["Stop"] = encodedStopHooks
 
-	encodedHooks, err := json.Marshal(hooks)
+	encodedHooks, err := encodeConfigurationJSON(hooks, "")
 	if err != nil {
 		return nil, false, err
 	}
 
 	configuration["hooks"] = encodedHooks
 
-	merged, err := json.MarshalIndent(configuration, "", "  ")
+	merged, err := encodeConfigurationJSON(configuration, "  ")
 	if err != nil {
 		return nil, false, err
 	}

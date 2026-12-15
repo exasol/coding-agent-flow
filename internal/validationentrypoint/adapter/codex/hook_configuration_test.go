@@ -1,6 +1,9 @@
 package codex
 
-import "testing"
+import (
+	"bytes"
+	"testing"
+)
 
 // TestMergeStopHookConfigurationAddsHookToEmptyConfiguration checks that CAF adds the Stop Hook to an empty configuration.
 //
@@ -41,6 +44,46 @@ func TestMergeStopHookConfigurationPreservesExistingSettingsAndHooks(t *testing.
 		t.Fatal("expected the configuration to change")
 	}
 	assertJSONEqual(t, "merged configuration", expected, string(merged))
+}
+
+// TestMergeStopHookConfigurationPreservesCommandCharacters checks readable command encoding.
+//
+//   - The existing configuration contains a shell command with &&.
+//   - CAF adds its Stop Hook.
+//   - The existing command remains written with literal && characters.
+//   - JSON HTML escaping does not rewrite the command.
+//
+// [utest -> dsn~codex-stop-hook-installation~1]
+func TestMergeStopHookConfigurationPreservesCommandCharacters(t *testing.T) {
+	existing := []byte(`{
+		"hooks": {
+			"PreToolUse": [
+				{
+					"hooks": [
+						{
+							"type": "command",
+							"command": "first && second"
+						}
+					]
+				}
+			]
+		}
+	}`)
+
+	merged, changed, err := mergeStopHookConfiguration(existing)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !changed {
+		t.Fatal("expected the configuration to change")
+	}
+	if !bytes.Contains(merged, []byte(`first && second`)) {
+		t.Fatalf("existing command was rewritten: %s", merged)
+	}
+	if bytes.Contains(merged, []byte(`\u0026`)) {
+		t.Fatalf("existing command was HTML-escaped: %s", merged)
+	}
 }
 
 // TestMergeStopHookConfigurationPreservesExistingStopHandlers checks that CAF adds its handler without replacing other Stop handlers.

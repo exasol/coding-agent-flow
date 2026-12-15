@@ -31,7 +31,7 @@ func NewAdapter() Adapter {
 func (Adapter) Trace(ctx context.Context, targetProject global.TargetProject) (domain.OFTValidation, error) {
 	// [impl -> req~oft-requirements-detection~1]
 	// [impl -> req~target-project-directory~1]
-	// [impl -> req~target-project-read-only~1]
+	// [impl -> req~target-project-read-only~2]
 	root, err := filesystem.ResolveDirectory(targetProject)
 	if err != nil {
 		return domain.OFTValidation{}, err

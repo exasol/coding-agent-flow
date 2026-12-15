@@ -65,46 +65,56 @@ func runInstallCodexHooks(
 	getwd func() (string, error),
 	finder targetProjectFinder,
 ) int {
-	configurationPath, err := stopHookConfigurationPath(scope, getwd, finder)
+	location, err := stopHookInstallationLocation(scope, getwd, finder)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return exitToolFailure
 	}
 
-	changed, err := codex.InstallStopHook(configurationPath)
+	changed, err := codex.InstallStopHook(location.configurationPath, location.allowedWriteRoot)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return exitToolFailure
 	}
 
 	if changed {
-		fmt.Fprintf(stdout, "CAF Codex Stop Hook installed in %q.\n", configurationPath)
+		fmt.Fprintf(stdout, "CAF Codex Stop Hook installed in %q.\n", location.configurationPath)
 	} else {
-		fmt.Fprintf(stdout, "CAF Codex Stop Hook is already installed in %q.\n", configurationPath)
+		fmt.Fprintf(stdout, "CAF Codex Stop Hook is already installed in %q.\n", location.configurationPath)
 	}
 	return exitSuccess
 }
 
-// stopHookConfigurationPath resolves the selected user or project configuration without modifying it.
-func stopHookConfigurationPath(scope string, getwd func() (string, error), finder targetProjectFinder) (string, error) {
+// stopHookLocation holds the selected configuration and its optional write boundary.
+type stopHookLocation struct {
+	configurationPath string
+	allowedWriteRoot  string
+}
+
+// stopHookInstallationLocation resolves the selected configuration without modifying it.
+func stopHookInstallationLocation(scope string, getwd func() (string, error), finder targetProjectFinder) (stopHookLocation, error) {
 	switch scope {
 	case "", "user":
-		return codex.UserStopHookConfigurationPath()
+		configurationPath, err := codex.UserStopHookConfigurationPath()
+		return stopHookLocation{configurationPath: configurationPath}, err
 	case "project":
 		workingDirectory, err := getwd()
 		if err != nil {
-			return "", fmt.Errorf("determine working directory: %w", err)
+			return stopHookLocation{}, targetProjectError(fmt.Errorf("determine working directory: %w", err))
 		}
 
 		targetProject, found, err := finder.Find(domain.NewStartDirectory(workingDirectory))
 		if err != nil {
-			return "", targetProjectError(err)
+			return stopHookLocation{}, targetProjectError(err)
 		}
 		if !found {
-			return "", targetProjectError(errProjectNotConfigured)
+			return stopHookLocation{}, targetProjectError(errProjectNotConfigured)
 		}
-		return codex.ProjectStopHookConfigurationPath(targetProject), nil
+		return stopHookLocation{
+			configurationPath: codex.ProjectStopHookConfigurationPath(targetProject),
+			allowedWriteRoot:  targetProject.Path(),
+		}, nil
 	default:
-		return "", fmt.Errorf("unsupported installation scope %q; expected user or project", scope)
+		return stopHookLocation{}, fmt.Errorf("unsupported installation scope %q; expected user or project", scope)
 	}
 }

@@ -172,7 +172,7 @@ func TestTargetProject_problemLocation(t *testing.T) {
 	}
 }
 
-// [at -> scn~global-target-project_read-only~1]
+// [at -> scn~global-target-project_read-only~2]
 func TestTargetProject_readOnly(t *testing.T) {
 	for name, operation := range operations {
 		targetProject := acceptance.TargetProject(t, operation.files)

@@ -152,9 +152,9 @@ Rationale: A check that skips an unreadable file reports success for a file that
 
 ## Target Project Read-only
 
-`req~target-project-read-only~1`
+`req~target-project-read-only~2`
 
-CAF leaves the Target Project unchanged.
+CAF validation leaves the Target Project unchanged.
 
 Covers:
 
@@ -162,7 +162,7 @@ Covers:
 
 Needs: scn, impl, utest
 
-Rationale: A coding agent runs CAF at any time without side effects.
+Rationale: A coding agent runs CAF validation at any time without side effects; an explicit installation request is a separate operation.
 
 ## Target Project Problem Location
 

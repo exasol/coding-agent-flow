@@ -250,6 +250,9 @@ func TestCAFInstallHooksKeepsConfigurationWhenCAFIsUnavailable(t *testing.T) {
 	if !strings.Contains(stderr, "caf command is not available on PATH") {
 		t.Fatalf("unexpected stderr: %q", stderr)
 	}
+	if !strings.Contains(stderr, "E-CAF-18") {
+		t.Fatalf("stderr has no stable error code: %q", stderr)
+	}
 
 	content, err := os.ReadFile(configurationPath)
 	if err != nil {

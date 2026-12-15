@@ -112,9 +112,9 @@ Rationale: Codex runs the command in the session working directory and sends the
 
 Before changing the configuration, CAF verifies that the `caf` command is available on `PATH`, because the installed hook invokes `caf validate --agent codex`.
 
-When the configuration file is missing, CAF creates it with the Stop Hook definition. When the file exists, CAF requires a valid JSON object and preserves its existing settings and hooks. CAF adds the versioned hook group to `hooks.Stop` only when no Stop command handler already invokes `caf validate --agent codex`.
+When the configuration file is missing, CAF creates it with the Stop Hook definition and private permissions. When the file exists, CAF requires a regular file containing a valid JSON object and preserves its existing settings, hooks, and permissions. If the user configuration path is a symbolic link to a regular file, CAF atomically updates its target and preserves the link. Project scope rejects a configuration path or parent directory that resolves outside the Target Project. CAF rejects directories and other special files before reading them. CAF adds the versioned hook group to `hooks.Stop` only when no Stop command handler already invokes `caf validate --agent codex`.
 
-Successful installation and an already-installed hook both exit with status 0 and write a message to standard output. An unsupported scope, unavailable `caf` command, Target Project discovery failure, invalid configuration, or filesystem failure exits with status 2 and writes an error to standard error. CAF performs no configuration write until command availability, path resolution, JSON parsing, and hook merging succeed.
+Successful installation and an already-installed hook both exit with status 0 and write a message to standard output. An unavailable `caf` command exits with status 2 and `E-CAF-18`. An invalid configuration or filesystem failure exits with status 2 and `E-CAF-19`. Other unsupported input and Target Project discovery failures also exit with status 2. Installation errors name the configuration file and the kind of problem without quoting its content. CAF performs no configuration write until command availability, path resolution, JSON parsing, and hook merging succeed.
 
 Idempotency applies only to the selected configuration file.
 
