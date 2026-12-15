@@ -36,7 +36,7 @@ func (locator Locator) Locate(start domain.StartDirectory) (global.TargetProject
 			return global.NewTargetProject(directory), true, nil
 		}
 		if !os.IsNotExist(err) {
-			return global.TargetProject{}, false, err
+			return global.TargetProject{}, false, startDirectoryError(&filesystem.PathProblem{Path: start.Path(), Kind: "is unreadable"})
 		}
 		parent := filepath.Dir(directory)
 		if parent == directory || directory == locator.boundary {
