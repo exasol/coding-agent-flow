@@ -14,7 +14,7 @@ import (
 var (
 	scenarioIDPattern          = regexp.MustCompile(`@id:(scn~[^~\s]+~\d+)`)
 	atMarkerPattern            = regexp.MustCompile(`\[at -> (scn~[^~\s]+~\d+)\]`)
-	scenarioDeclarationPattern = regexp.MustCompile(`^\s*Scenario(?: Outline| Template)?:`)
+	scenarioDeclarationPattern = regexp.MustCompile(`^\s*(?:Scenario(?: Outline| Template)?|Example):`)
 )
 
 type expectedTestLocation struct {
@@ -87,8 +87,20 @@ func collectScenarios(repositoryRoot, scenarioRoot string) (map[string][]string,
 			return err
 		}
 		var pendingIDs []string
+		var docStringDelimiter string
 		for index, line := range strings.Split(string(content), "\n") {
 			trimmed := strings.TrimSpace(line)
+			if delimiter := gherkinDocStringDelimiter(trimmed); delimiter != "" {
+				if docStringDelimiter == "" {
+					docStringDelimiter = delimiter
+				} else if docStringDelimiter == delimiter {
+					docStringDelimiter = ""
+				}
+				continue
+			}
+			if docStringDelimiter != "" {
+				continue
+			}
 			if strings.HasPrefix(trimmed, "@") {
 				for _, match := range scenarioIDPattern.FindAllStringSubmatch(line, -1) {
 					pendingIDs = append(pendingIDs, match[1])
@@ -118,6 +130,15 @@ func collectScenarios(repositoryRoot, scenarioRoot string) (map[string][]string,
 		return nil
 	})
 	return scenarios, problems, err
+}
+
+func gherkinDocStringDelimiter(line string) string {
+	for _, delimiter := range []string{`"""`, "```"} {
+		if strings.HasPrefix(line, delimiter) {
+			return delimiter
+		}
+	}
+	return ""
 }
 
 func collectMatches(t *testing.T, root, suffix string, pattern *regexp.Regexp) map[string][]string {
@@ -324,5 +345,49 @@ func TestCollectScenariosIgnoresScenarioIDReferencesInSteps(t *testing.T) {
 	}
 	if len(scenarios) != 1 || len(scenarios["scn~example~1"]) != 1 {
 		t.Fatalf("got scenarios %v, want only scn~example~1", scenarios)
+	}
+}
+
+func TestCollectScenariosRecognizesExampleAlias(t *testing.T) {
+	repositoryRoot := t.TempDir()
+	scenarioRoot := filepath.Join(repositoryRoot, "doc", "requirements", "scenarios")
+	if err := os.MkdirAll(scenarioRoot, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	feature := "Feature: Example\n  @id:scn~example~1\n  Example: Alias\n    Given a precondition\n"
+	if err := os.WriteFile(filepath.Join(scenarioRoot, "example.feature"), []byte(feature), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	scenarios, problems, err := collectScenarios(repositoryRoot, scenarioRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(problems) != 0 || len(scenarios["scn~example~1"]) != 1 {
+		t.Fatalf("got scenarios %v and problems %v, want one example scenario", scenarios, problems)
+	}
+}
+
+func TestCollectScenariosIgnoresGherkinDocStringContent(t *testing.T) {
+	for name, delimiter := range map[string]string{"quotation marks": `"""`, "backticks": "```"} {
+		t.Run(name, func(t *testing.T) {
+			repositoryRoot := t.TempDir()
+			scenarioRoot := filepath.Join(repositoryRoot, "doc", "requirements", "scenarios")
+			if err := os.MkdirAll(scenarioRoot, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			feature := fmt.Sprintf("Feature: Example\n  @id:scn~example~1\n  Scenario: Example\n    Given a document:\n      %s\n      @id:scn~reference~1\n      Scenario: Embedded text\n      %s\n", delimiter, delimiter)
+			if err := os.WriteFile(filepath.Join(scenarioRoot, "example.feature"), []byte(feature), 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			scenarios, problems, err := collectScenarios(repositoryRoot, scenarioRoot)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(problems) != 0 || len(scenarios) != 1 || len(scenarios["scn~example~1"]) != 1 {
+				t.Fatalf("got scenarios %v and problems %v, want only scn~example~1", scenarios, problems)
+			}
+		})
 	}
 }
