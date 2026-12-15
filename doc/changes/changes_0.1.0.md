@@ -22,3 +22,4 @@ Initial release of coding-agent-flow.
 * #69: Use Case: Target Project Finder
 * #70: Added a versioned Codex Stop Hook definition for `caf validate --agent codex`.
 * #71: Added `caf install hooks --agent codex` with user and project scopes for safe, idempotent Codex Stop Hook installation.
+* #74: Adopted Cobra for CLI routing and separated user documentation from developer documentation.

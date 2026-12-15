@@ -365,11 +365,11 @@ func TestRunRejectsInvalidInstallHooksInput(t *testing.T) {
 		arguments  []string
 		wantStderr string
 	}{
-		{"missing resource", []string{"install"}, "Usage: caf install hooks"},
-		{"unknown resource", []string{"install", "skills"}, "Usage: caf install hooks"},
+		{"missing resource", []string{"install"}, "expected hooks"},
+		{"unknown resource", []string{"install", "skills"}, "expected hooks"},
 		{"missing agent", []string{"install", "hooks"}, "expected codex"},
 		{"unknown agent", []string{"install", "hooks", "--agent", "unknown"}, "expected codex"},
-		{"unknown option", []string{"install", "hooks", "--unknown"}, "flag provided but not defined"},
+		{"unknown option", []string{"install", "hooks", "--unknown"}, "unknown flag"},
 		{"positional argument", []string{"install", "hooks", "--agent", "codex", "extra"}, "does not accept positional arguments"},
 		{"unsupported scope", []string{"install", "hooks", "--agent", "codex", "--scope", "repository"}, "expected user or project"},
 	}

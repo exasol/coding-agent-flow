@@ -91,7 +91,7 @@ func Find(t *testing.T, files []acceptance.File, start string, then func(FoundTa
 			t.Fatal(err)
 		}
 		directory = resolved
-		expectNoConfigurationAbove(t, directory)
+		ExpectNoConfigurationAbove(t, directory)
 		startDirectory := filepath.Join(directory, filepath.FromSlash(start))
 		if err := os.MkdirAll(startDirectory, 0o755); err != nil {
 			t.Fatal(err)
@@ -109,8 +109,8 @@ func Find(t *testing.T, files []acceptance.File, start string, then func(FoundTa
 	acceptance.Run(t, files, given, find, then)
 }
 
-// expectNoConfigurationAbove fails the test when a directory above the fixture directory holds a .caf.yaml.
-func expectNoConfigurationAbove(t *testing.T, directory string) {
+// ExpectNoConfigurationAbove fails the test when a directory above the fixture directory holds a .caf.yaml.
+func ExpectNoConfigurationAbove(t *testing.T, directory string) {
 	t.Helper()
 	for parent := filepath.Dir(directory); ; parent = filepath.Dir(parent) {
 		configuration := filepath.Join(parent, ".caf.yaml")

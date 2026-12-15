@@ -37,6 +37,8 @@ Rationale: The reason becomes the hook response and the agent prompt, and a `.ca
 
 `caf validate` resolves the working directory with the shared Target Project filesystem rules, finds the Target Project root from that directory, runs the Validation Runner, and writes the `ValidationReport`. A bad working directory fails with `E-CAF-17`. `caf validate --agent codex` runs the Agent Turn Validator as `dsn~stop-hook-call~1` describes. The command accepts no project path, validation selection, or tool option, and reports unknown commands, arguments, and agent values as usage errors.
 
+CAF uses [Cobra](https://github.com/spf13/cobra) to define the command structure and parse command options. Project discovery, validation execution, JSON protocols, and exit-status handling remain in CAF's existing logic.
+
 Covers:
 
 - `req~validation-selection~1`
@@ -45,7 +47,7 @@ Covers:
 
 Needs: impl, utest, itest
 
-Rationale: `.caf.yaml` is the only place that selects Validations, so a local run and a Stop hook run validate the same way.
+Rationale: `.caf.yaml` is the only place that selects Validations, so a local run and a Stop hook run validate the same way. Cobra keeps command parsing consistent as CAF adds entry points without coupling validation behavior to the CLI framework.
 
 ## Validation Command Output
 

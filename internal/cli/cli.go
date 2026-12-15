@@ -5,11 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 
 	exaerror "github.com/exasol/error-reporting-go"
+	"github.com/spf13/cobra"
 
 	"github.com/exasol/coding-agent-flow/internal/global"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/codex"
@@ -42,41 +42,130 @@ type agentTurnValidator interface {
 func Run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer,
 	getwd func() (string, error), finder targetProjectFinder, runner validationRunner, turnValidator agentTurnValidator,
 ) int {
-	if len(args) > 0 && args[0] == "install" {
-		// [impl -> dsn~codex-stop-hook-installation~1]
-		return runInstallHooks(args[1:], stdout, stderr, getwd, finder)
+	application := commandApplication{
+		ctx:           ctx,
+		stdin:         stdin,
+		stdout:        stdout,
+		stderr:        stderr,
+		getwd:         getwd,
+		finder:        finder,
+		runner:        runner,
+		turnValidator: turnValidator,
 	}
-	// [impl -> dsn~validation-command~1]
-	if len(args) == 0 || args[0] != "validate" {
-		writeUsage(stderr)
+	root := application.rootCommand()
+	root.SetArgs(args)
+	if err := root.ExecuteContext(ctx); err != nil {
+		fmt.Fprintln(stderr, err)
+		fmt.Fprint(stderr, root.UsageString())
 		return exitToolFailure
 	}
-
-	flags := flag.NewFlagSet("caf validate", flag.ContinueOnError)
-	flags.SetOutput(stderr)
-	agentName := flags.String("agent", "", "coding-agent protocol: codex")
-	if err := flags.Parse(args[1:]); err != nil {
-		return exitToolFailure
-	}
-	if flags.NArg() != 0 {
-		fmt.Fprintln(stderr, "caf validate does not accept positional arguments")
-		return exitToolFailure
-	}
-
-	if *agentName == "" {
-		return runCI(ctx, stdout, stderr, getwd, finder, runner)
-	}
-	if *agentName != "codex" {
-		fmt.Fprintf(stderr, "unsupported agent %q; expected codex\n", *agentName)
-		return exitToolFailure
-	}
-	return runCodex(ctx, stdin, stdout, stderr, finder, turnValidator)
+	return application.exitCode
 }
 
-// writeUsage prints every supported top-level CAF command.
-func writeUsage(output io.Writer) {
-	fmt.Fprintln(output, "Usage: caf validate [--agent codex]")
-	fmt.Fprintln(output, "       caf install hooks --agent codex [--scope user|project]")
+// commandApplication holds the injected dependencies and the exit status selected by a command.
+type commandApplication struct {
+	ctx           context.Context
+	stdin         io.Reader
+	stdout        io.Writer
+	stderr        io.Writer
+	getwd         func() (string, error)
+	finder        targetProjectFinder
+	runner        validationRunner
+	turnValidator agentTurnValidator
+	exitCode      int
+}
+
+// rootCommand builds a fresh Cobra command tree for one CAF invocation.
+func (application *commandApplication) rootCommand() *cobra.Command {
+	root := &cobra.Command{
+		Use:           "caf",
+		Short:         "Run coding-agent-flow",
+		Example:       "  caf validate\n  caf validate --agent codex\n  caf install hooks --agent codex [--scope user|project]",
+		SilenceErrors: true,
+		SilenceUsage:  true,
+		RunE: func(*cobra.Command, []string) error {
+			return errors.New("a command is required")
+		},
+	}
+	root.CompletionOptions.DisableDefaultCmd = true
+	root.SetIn(application.stdin)
+	root.SetOut(application.stdout)
+	root.SetErr(application.stderr)
+	root.AddCommand(application.validateCommand(), application.installCommand())
+	return root
+}
+
+// validateCommand routes the existing CI and Codex validation modes.
+//
+// [impl -> dsn~validation-command~1]
+func (application *commandApplication) validateCommand() *cobra.Command {
+	var agent string
+	command := &cobra.Command{
+		Use:   "validate",
+		Short: "Run the configured validations",
+		Args:  rejectPositionalArguments,
+		RunE: func(*cobra.Command, []string) error {
+			switch agent {
+			case "":
+				application.exitCode = runCI(application.ctx, application.stdout, application.stderr, application.getwd, application.finder, application.runner)
+			case "codex":
+				application.exitCode = runCodex(application.ctx, application.stdin, application.stdout, application.stderr, application.finder, application.turnValidator)
+			default:
+				return fmt.Errorf("unsupported agent %q; expected codex", agent)
+			}
+			return nil
+		},
+	}
+	command.Flags().StringVar(&agent, "agent", "", "coding-agent protocol: codex")
+	return command
+}
+
+// installCommand groups CAF installation resources.
+func (application *commandApplication) installCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "install",
+		Short: "Install CAF integrations",
+		Args: func(_ *cobra.Command, args []string) error {
+			if len(args) != 0 {
+				return fmt.Errorf("unsupported installation resource %q; expected hooks", args[0])
+			}
+			return nil
+		},
+		RunE: func(*cobra.Command, []string) error {
+			return errors.New("an installation resource is required; expected hooks")
+		},
+	}
+	command.AddCommand(application.installHooksCommand())
+	return command
+}
+
+// installHooksCommand routes the existing Codex Stop Hook installation.
+//
+// [impl -> req~codex-stop-hook-installation~1]
+func (application *commandApplication) installHooksCommand() *cobra.Command {
+	var agent, scope string
+	command := &cobra.Command{
+		Use:   "hooks",
+		Short: "Install coding-agent hooks",
+		Args:  rejectPositionalArguments,
+		RunE: func(*cobra.Command, []string) error {
+			if agent != "codex" {
+				return fmt.Errorf("unsupported agent %q; expected codex", agent)
+			}
+			application.exitCode = runInstallCodexHooks(scope, application.stdout, application.stderr, application.getwd, application.finder)
+			return nil
+		},
+	}
+	command.Flags().StringVar(&agent, "agent", "", "coding agent: codex")
+	command.Flags().StringVar(&scope, "scope", "user", "installation scope: user or project")
+	return command
+}
+
+func rejectPositionalArguments(command *cobra.Command, args []string) error {
+	if len(args) != 0 {
+		return fmt.Errorf("%s does not accept positional arguments", command.CommandPath())
+	}
+	return nil
 }
 
 func runCodex(ctx context.Context, stdin io.Reader, stdout io.Writer, stderr io.Writer, finder targetProjectFinder,
