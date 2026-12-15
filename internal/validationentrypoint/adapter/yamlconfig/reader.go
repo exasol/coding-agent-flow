@@ -47,7 +47,7 @@ func NewReader() Reader {
 func (Reader) ValidationSelection(_ context.Context, targetProject global.TargetProject) ([]string, error) {
 	// [impl -> req~validation-selection~1]
 	// [impl -> req~target-project-directory~1]
-	// [impl -> req~target-project-read-only~1]
+	// [impl -> req~target-project-read-only~2]
 	root, err := filesystem.ResolveDirectory(targetProject)
 	if err != nil {
 		return nil, err

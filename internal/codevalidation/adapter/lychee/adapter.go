@@ -38,7 +38,7 @@ func NewAdapter() Adapter {
 func (Adapter) FindBrokenLinks(ctx context.Context, targetProject global.TargetProject, scope domain.LinkScope) (domain.LinkValidation, error) {
 	// [impl -> req~link-validation~1]
 	// [impl -> req~target-project-directory~1]
-	// [impl -> req~target-project-read-only~1]
+	// [impl -> req~target-project-read-only~2]
 	root, err := filesystem.ResolveDirectory(targetProject)
 	if err != nil {
 		return domain.LinkValidation{}, err

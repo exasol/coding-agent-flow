@@ -2,7 +2,6 @@ package codex
 
 import (
 	"bytes"
-	"encoding/json"
 	"strings"
 	"testing"
 
@@ -70,20 +69,4 @@ func TestEncodeInvalidStopLetsTheAgentStopWithSafeMessage(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertJSONEqual(t, "invalid stop", `{"systemMessage":"E-CAF-15: CAF could not read a valid Stop event."}`, output.String())
-}
-
-func assertJSONEqual(t *testing.T, name, want, got string) {
-	t.Helper()
-	var wantValue, gotValue any
-	if err := json.Unmarshal([]byte(want), &wantValue); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal([]byte(got), &gotValue); err != nil {
-		t.Fatalf("%s: invalid JSON %q: %v", name, got, err)
-	}
-	wantBytes, _ := json.Marshal(wantValue)
-	gotBytes, _ := json.Marshal(gotValue)
-	if !bytes.Equal(wantBytes, gotBytes) {
-		t.Errorf("%s: got %s, want %s", name, gotBytes, wantBytes)
-	}
 }
