@@ -157,12 +157,33 @@ func FindFromMissingDirectory(t *testing.T, then func(FailedSearch) error) {
 	acceptance.Run(t, nil, given, find, then)
 }
 
-// Checks that the Target Project Finder returned E-CAF-17 with the Start Directory.
-func ExpectStartDirectoryError(search FailedSearch) error {
-	if search.Err == nil || !strings.Contains(search.Err.Error(), "E-CAF-17") || !strings.Contains(search.Err.Error(), search.Start) {
-		return fmt.Errorf("error: got %v, want E-CAF-17 with %s", search.Err, search.Start)
+// FindFromUnreadableDirectory runs the Target Project Finder from a directory without access permissions.
+func FindFromUnreadableDirectory(t *testing.T, then func(FailedSearch) error) {
+	t.Helper()
+	directory := t.TempDir()
+	if err := os.Chmod(directory, 0); err != nil {
+		t.Fatal(err)
 	}
-	return nil
+	t.Cleanup(func() { _ = os.Chmod(directory, 0o700) })
+	if _, err := os.ReadDir(directory); err == nil {
+		t.Skip("cannot create an unreadable directory for the current user")
+	}
+	start := codingagentflow.NewStartDirectory(directory)
+	_, _, err := codingagentflow.NewTargetProjectFinder().Find(start)
+	if checkErr := then(FailedSearch{Start: start.Path(), Err: err}); checkErr != nil {
+		t.Fatal(checkErr)
+	}
+}
+
+// ExpectStartDirectoryError checks that the Target Project Finder returned E-CAF-17 with the Start Directory and problem kind.
+func ExpectStartDirectoryError(kind string) func(FailedSearch) error {
+	return func(search FailedSearch) error {
+		if search.Err == nil || !strings.Contains(search.Err.Error(), "E-CAF-17") ||
+			!strings.Contains(search.Err.Error(), search.Start) || !strings.Contains(search.Err.Error(), kind) {
+			return fmt.Errorf("error: got %v, want E-CAF-17 with %s and %q", search.Err, search.Start, kind)
+		}
+		return nil
+	}
 }
 
 // ExpectDecision checks the action of a TurnDecision and that its reason contains the text.

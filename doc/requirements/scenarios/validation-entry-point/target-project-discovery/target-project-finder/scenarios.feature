@@ -34,4 +34,12 @@ Feature: Target Project Finder
   Scenario: Report a missing Start Directory
     Given the caller starts CAF in a missing directory
     When the caller finds the Target Project
-    Then the Target Project Finder returns `E-CAF-17` with the Start Directory
+    Then the Target Project Finder returns `E-CAF-17` with the Start Directory and `is missing`
+
+  @id:scn~target-project-finder_unreadable-start-directory~1
+  # Covers: req~start-directory-error~1
+  # Needs: at
+  Scenario: Report an unreadable Start Directory
+    Given the caller starts CAF in an unreadable directory
+    When the caller finds the Target Project
+    Then the Target Project Finder returns `E-CAF-17` with the Start Directory and `is unreadable`
