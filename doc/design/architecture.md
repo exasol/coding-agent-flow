@@ -1,6 +1,6 @@
 # Architecture
 
-These constraints are architectural decisions. They cover no requirement: we chose them by weighing their benefits against their costs. `internal/architecture_test.go` checks each of them, so a change that breaks one fails the build.
+These constraints are architectural decisions. They cover no requirement: we chose them by weighing their benefits against their costs. `internal/architecture_test.go` checks the production structure, and `test/acceptance/layout_test.go` checks the acceptance-test layout, so a change that breaks a constraint fails the build.
 
 ## Layers Depend Inward
 

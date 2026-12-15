@@ -12,8 +12,8 @@ import (
 )
 
 var (
-	scenarioIDPattern = regexp.MustCompile(`@id:(scn~[a-z0-9-]+(?:_[a-z0-9-]+)?~\d+)`)
-	atMarkerPattern   = regexp.MustCompile(`\[at -> (scn~[a-z0-9-]+(?:_[a-z0-9-]+)?~\d+)\]`)
+	scenarioIDPattern = regexp.MustCompile(`@id:(scn~[^~\s]+~\d+)`)
+	atMarkerPattern   = regexp.MustCompile(`\[at -> (scn~[^~\s]+~\d+)\]`)
 )
 
 type expectedTestLocation struct {
@@ -215,5 +215,23 @@ func TestExpectedAcceptanceTestRejectsExtraUseCasePathSegments(t *testing.T) {
 
 	if _, err := expectedAcceptanceTest(repositoryRoot, scenarioRoot, feature); err == nil {
 		t.Fatal("expected the extra scenario path segment to be rejected")
+	}
+}
+
+func TestScenarioPatternsAcceptNamesWithMultipleUnderscores(t *testing.T) {
+	scenario := "scn~validation-runner_case_with_details~1"
+	for name, test := range map[string]struct {
+		pattern *regexp.Regexp
+		text    string
+	}{
+		"scenario ID": {scenarioIDPattern, "@id:" + scenario},
+		"AT marker":   {atMarkerPattern, "[at -> " + scenario + "]"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			match := test.pattern.FindStringSubmatch(test.text)
+			if len(match) != 2 || match[1] != scenario {
+				t.Errorf("got %v, want %s", match, scenario)
+			}
+		})
 	}
 }
