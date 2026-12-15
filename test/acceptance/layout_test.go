@@ -12,8 +12,9 @@ import (
 )
 
 var (
-	scenarioIDPattern = regexp.MustCompile(`@id:(scn~[^~\s]+~\d+)`)
-	atMarkerPattern   = regexp.MustCompile(`\[at -> (scn~[^~\s]+~\d+)\]`)
+	scenarioIDPattern          = regexp.MustCompile(`@id:(scn~[^~\s]+~\d+)`)
+	atMarkerPattern            = regexp.MustCompile(`\[at -> (scn~[^~\s]+~\d+)\]`)
+	scenarioDeclarationPattern = regexp.MustCompile(`^\s*Scenario(?: Outline| Template)?:`)
 )
 
 type expectedTestLocation struct {
@@ -35,7 +36,10 @@ func TestAcceptanceTestsMirrorScenarios(t *testing.T) {
 	scenarios := collectMatches(t, scenarioRoot, ".feature", scenarioIDPattern)
 	markers := collectMatches(t, repositoryRoot, "_test.go", atMarkerPattern)
 
-	var problems []string
+	problems, err := scenarioIDProblems(repositoryRoot, scenarioRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for scenario, featureFiles := range scenarios {
 		if len(featureFiles) != 1 {
 			problems = append(problems, fmt.Sprintf("%s: defined in %s", scenario, strings.Join(featureFiles, ", ")))
@@ -70,6 +74,37 @@ func TestAcceptanceTestsMirrorScenarios(t *testing.T) {
 		sort.Strings(problems)
 		t.Fatalf("invalid acceptance-test layout:\n%s", strings.Join(problems, "\n"))
 	}
+}
+
+func scenarioIDProblems(repositoryRoot, scenarioRoot string) ([]string, error) {
+	var problems []string
+	err := filepath.WalkDir(scenarioRoot, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil || entry.IsDir() || !strings.HasSuffix(entry.Name(), ".feature") {
+			return walkErr
+		}
+		content, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		var pendingIDs []string
+		for index, line := range strings.Split(string(content), "\n") {
+			for _, match := range scenarioIDPattern.FindAllStringSubmatch(line, -1) {
+				pendingIDs = append(pendingIDs, match[1])
+			}
+			if !scenarioDeclarationPattern.MatchString(line) {
+				continue
+			}
+			if len(pendingIDs) != 1 {
+				problems = append(problems, fmt.Sprintf("%s:%d: scenario has %d @id:scn tags, want 1", relativePath(repositoryRoot, path), index+1, len(pendingIDs)))
+			}
+			pendingIDs = nil
+		}
+		for _, id := range pendingIDs {
+			problems = append(problems, fmt.Sprintf("%s: %s is not followed by a scenario", relativePath(repositoryRoot, path), id))
+		}
+		return nil
+	})
+	return problems, err
 }
 
 func collectMatches(t *testing.T, root, suffix string, pattern *regexp.Regexp) map[string][]string {
@@ -233,5 +268,25 @@ func TestScenarioPatternsAcceptNamesWithMultipleUnderscores(t *testing.T) {
 				t.Errorf("got %v, want %s", match, scenario)
 			}
 		})
+	}
+}
+
+func TestScenarioIDProblemsRejectsAScenarioWithoutAnID(t *testing.T) {
+	repositoryRoot := t.TempDir()
+	scenarioRoot := filepath.Join(repositoryRoot, "doc", "requirements", "scenarios")
+	if err := os.MkdirAll(scenarioRoot, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	feature := "Feature: Example\n  Scenario: Missing ID\n    Given a precondition\n"
+	if err := os.WriteFile(filepath.Join(scenarioRoot, "example.feature"), []byte(feature), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	problems, err := scenarioIDProblems(repositoryRoot, scenarioRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(problems) != 1 || !strings.Contains(problems[0], "example.feature:2") {
+		t.Fatalf("got %v, want one problem for example.feature:2", problems)
 	}
 }
