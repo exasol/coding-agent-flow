@@ -1,12 +1,9 @@
 package cli
 
 import (
-	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -18,20 +15,14 @@ import (
 var cafBinary string
 
 func TestMain(m *testing.M) {
-	directory, err := os.MkdirTemp("", "caf-cli-test-")
+	binary, cleanup, err := acceptance.BuildCAF()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	cafBinary = filepath.Join(directory, "caf")
-	build := exec.Command("go", "build", "-o", cafBinary, "github.com/exasol/coding-agent-flow/cmd/caf")
-	if output, err := build.CombinedOutput(); err != nil {
-		fmt.Fprintf(os.Stderr, "build caf: %v\n%s", err, output)
-		_ = os.RemoveAll(directory)
-		os.Exit(1)
-	}
+	cafBinary = binary
 	code := m.Run()
-	_ = os.RemoveAll(directory)
+	cleanup()
 	os.Exit(code)
 }
 
@@ -127,21 +118,5 @@ func project(validTracing bool, validations ...string) []acceptance.File {
 }
 
 func runCAF(t *testing.T, directory, input string, arguments ...string) (int, string, string) {
-	t.Helper()
-	command := exec.Command(cafBinary, arguments...)
-	command.Dir = directory
-	command.Stdin = strings.NewReader(input)
-	var stdout, stderr bytes.Buffer
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	err := command.Run()
-	exitCode := 0
-	if err != nil {
-		var exitError *exec.ExitError
-		if !errors.As(err, &exitError) {
-			t.Fatalf("run caf: %v", err)
-		}
-		exitCode = exitError.ExitCode()
-	}
-	return exitCode, stdout.String(), stderr.String()
+	return acceptance.RunCAF(t, cafBinary, directory, input, arguments...)
 }

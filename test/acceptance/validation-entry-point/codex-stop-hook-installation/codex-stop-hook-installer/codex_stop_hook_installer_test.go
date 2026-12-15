@@ -1,8 +1,9 @@
-package cli
+package codexstophookinstaller
 
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -10,7 +11,22 @@ import (
 	"testing"
 
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/codex"
+	"github.com/exasol/coding-agent-flow/test/acceptance"
 )
+
+var cafBinary string
+
+func TestMain(m *testing.M) {
+	binary, cleanup, err := acceptance.BuildCAF()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	cafBinary = binary
+	code := m.Run()
+	cleanup()
+	os.Exit(code)
+}
 
 // TestCAFInstallHooksInstallsInUserConfiguration proves the user-scope installation scenario.
 //
@@ -271,4 +287,8 @@ func addCAFBinaryToPath(t *testing.T) {
 		path += string(os.PathListSeparator) + existingPath
 	}
 	t.Setenv("PATH", path)
+}
+
+func runCAF(t *testing.T, directory, input string, arguments ...string) (int, string, string) {
+	return acceptance.RunCAF(t, cafBinary, directory, input, arguments...)
 }

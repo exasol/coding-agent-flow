@@ -1,0 +1,219 @@
+package acceptance
+
+import (
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"testing"
+)
+
+var (
+	scenarioIDPattern = regexp.MustCompile(`@id:(scn~[a-z0-9-]+(?:_[a-z0-9-]+)?~\d+)`)
+	atMarkerPattern   = regexp.MustCompile(`\[at -> (scn~[a-z0-9-]+(?:_[a-z0-9-]+)?~\d+)\]`)
+)
+
+type expectedTestLocation struct {
+	path      string
+	directory bool
+	prefix    string
+}
+
+// TestAcceptanceTestsMirrorScenarios checks that each acceptance marker is next to the scenario it proves.
+//
+//   - Use-case scenarios map to a matching acceptance-test folder.
+//   - Domain-class and global scenarios map to a matching test file.
+//   - Missing, unknown, and misplaced markers fail with both paths in the message.
+//
+// [utest -> constr~acceptance-test-layout~1]
+func TestAcceptanceTestsMirrorScenarios(t *testing.T) {
+	repositoryRoot := filepath.Clean(filepath.Join(mustWorkingDirectory(t), "..", ".."))
+	scenarioRoot := filepath.Join(repositoryRoot, "doc", "requirements", "scenarios")
+	scenarios := collectMatches(t, scenarioRoot, ".feature", scenarioIDPattern)
+	markers := collectMatches(t, repositoryRoot, "_test.go", atMarkerPattern)
+
+	var problems []string
+	for scenario, featureFiles := range scenarios {
+		if len(featureFiles) != 1 {
+			problems = append(problems, fmt.Sprintf("%s: defined in %s", scenario, strings.Join(featureFiles, ", ")))
+			continue
+		}
+		expected, err := expectedAcceptanceTest(repositoryRoot, scenarioRoot, featureFiles[0])
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("%s: %v", scenario, err))
+			continue
+		}
+		if scenarioPrefix(scenario) != expected.prefix {
+			problems = append(problems, fmt.Sprintf("%s: ID prefix does not match %s", scenario, relativePath(repositoryRoot, featureFiles[0])))
+		}
+		locations := markers[scenario]
+		if len(locations) == 0 {
+			problems = append(problems, fmt.Sprintf("%s: no [at -> ...] marker, expected in %s", scenario, displayExpectedPath(repositoryRoot, expected)))
+		}
+		for _, location := range locations {
+			if !expected.matches(location) {
+				problems = append(problems, fmt.Sprintf("%s: [at -> ...] is in %s, expected in %s", scenario, relativePath(repositoryRoot, location), displayExpectedPath(repositoryRoot, expected)))
+			}
+		}
+	}
+	for scenario, locations := range markers {
+		if _, found := scenarios[scenario]; !found {
+			for _, location := range locations {
+				problems = append(problems, fmt.Sprintf("%s: marker in %s has no scenario", scenario, relativePath(repositoryRoot, location)))
+			}
+		}
+	}
+	if len(problems) > 0 {
+		sort.Strings(problems)
+		t.Fatalf("invalid acceptance-test layout:\n%s", strings.Join(problems, "\n"))
+	}
+}
+
+func collectMatches(t *testing.T, root, suffix string, pattern *regexp.Regexp) map[string][]string {
+	t.Helper()
+	matches := make(map[string][]string)
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() {
+			if path != root && (entry.Name() == ".git" || entry.Name() == "vendor") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(entry.Name(), suffix) {
+			return nil
+		}
+		content, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for _, match := range pattern.FindAllSubmatch(content, -1) {
+			matches[string(match[1])] = append(matches[string(match[1])], path)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("scan %s: %v", root, err)
+	}
+	return matches
+}
+
+func expectedAcceptanceTest(repositoryRoot, scenarioRoot, featureFile string) (expectedTestLocation, error) {
+	relative, err := filepath.Rel(scenarioRoot, featureFile)
+	if err != nil {
+		return expectedTestLocation{}, err
+	}
+	parts := strings.Split(filepath.ToSlash(relative), "/")
+	name := strings.TrimSuffix(parts[len(parts)-1], ".feature")
+	if parts[0] == "global" && len(parts) == 2 {
+		return expectedTestLocation{
+			path:   filepath.Join(repositoryRoot, "test", "acceptance", "global", name+"_test.go"),
+			prefix: "global-" + strings.ReplaceAll(name, "_", "-"),
+		}, nil
+	}
+	if len(parts) == 3 && parts[1] == "domain" {
+		return expectedTestLocation{
+			path:   filepath.Join(repositoryRoot, "test", "acceptance", parts[0], "domain", name+"_test.go"),
+			prefix: "domain-" + strings.ReplaceAll(name, "_", "-"),
+		}, nil
+	}
+	if name != "scenarios" || len(parts) != 4 {
+		return expectedTestLocation{}, fmt.Errorf("unsupported scenario path %s", filepath.ToSlash(relative))
+	}
+	useCase := parts[len(parts)-2]
+	return expectedTestLocation{
+		path:      filepath.Join(append([]string{repositoryRoot, "test", "acceptance"}, parts[:len(parts)-1]...)...),
+		directory: true,
+		prefix:    useCase,
+	}, nil
+}
+
+func (location expectedTestLocation) matches(actual string) bool {
+	if location.directory {
+		return filepath.Clean(filepath.Dir(actual)) == filepath.Clean(location.path)
+	}
+	return filepath.Clean(actual) == filepath.Clean(location.path)
+}
+
+func scenarioPrefix(scenario string) string {
+	withoutType := strings.TrimPrefix(scenario, "scn~")
+	if separator := strings.IndexByte(withoutType, '_'); separator >= 0 {
+		return withoutType[:separator]
+	}
+	return strings.SplitN(withoutType, "~", 2)[0]
+}
+
+func displayExpectedPath(repositoryRoot string, expected expectedTestLocation) string {
+	path := relativePath(repositoryRoot, expected.path)
+	if expected.directory {
+		return path + "/"
+	}
+	return path
+}
+
+func relativePath(repositoryRoot, path string) string {
+	relative, err := filepath.Rel(repositoryRoot, path)
+	if err != nil {
+		return filepath.ToSlash(path)
+	}
+	return filepath.ToSlash(relative)
+}
+
+func mustWorkingDirectory(t *testing.T) string {
+	t.Helper()
+	directory, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return directory
+}
+
+func TestExpectedAcceptanceTest(t *testing.T) {
+	repositoryRoot := filepath.FromSlash("/repository")
+	scenarioRoot := filepath.Join(repositoryRoot, "doc", "requirements", "scenarios")
+	for name, test := range map[string]struct {
+		feature   string
+		expected  string
+		directory bool
+		prefix    string
+	}{
+		"use case": {
+			"validation-entry-point/validation-selection/validation-runner/scenarios.feature",
+			"test/acceptance/validation-entry-point/validation-selection/validation-runner", true, "validation-runner",
+		},
+		"domain class": {
+			"validation-entry-point/domain/turn_decision.feature",
+			"test/acceptance/validation-entry-point/domain/turn_decision_test.go", false, "domain-turn-decision",
+		},
+		"global class": {
+			"global/target_project.feature",
+			"test/acceptance/global/target_project_test.go", false, "global-target-project",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			actual, err := expectedAcceptanceTest(repositoryRoot, scenarioRoot, filepath.Join(scenarioRoot, filepath.FromSlash(test.feature)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			wantPath := filepath.Join(repositoryRoot, filepath.FromSlash(test.expected))
+			if actual.path != wantPath || actual.directory != test.directory || actual.prefix != test.prefix {
+				t.Errorf("got %+v, want path %s, directory %t, prefix %s", actual, wantPath, test.directory, test.prefix)
+			}
+		})
+	}
+}
+
+func TestExpectedAcceptanceTestRejectsExtraUseCasePathSegments(t *testing.T) {
+	repositoryRoot := filepath.FromSlash("/repository")
+	scenarioRoot := filepath.Join(repositoryRoot, "doc", "requirements", "scenarios")
+	feature := filepath.Join(scenarioRoot, filepath.FromSlash("validation-entry-point/extra/validation-selection/validation-runner/scenarios.feature"))
+
+	if _, err := expectedAcceptanceTest(repositoryRoot, scenarioRoot, feature); err == nil {
+		t.Fatal("expected the extra scenario path segment to be rejected")
+	}
+}
