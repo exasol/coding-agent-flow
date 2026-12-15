@@ -191,9 +191,9 @@ func TestRunRejectsInvalidCommandInput(t *testing.T) {
 		arguments  []string
 		wantStderr string
 	}{
-		{"missing command", nil, "Usage: caf validate"},
-		{"unknown command", []string{"unknown"}, "Usage: caf validate"},
-		{"unknown option", []string{"validate", "--unknown"}, "flag provided but not defined"},
+		{"missing command", nil, "a command is required"},
+		{"unknown command", []string{"unknown"}, "unknown command"},
+		{"unknown option", []string{"validate", "--unknown"}, "unknown flag"},
 		{"agent without value", []string{"validate", "--agent"}, "flag needs an argument"},
 		{"positional argument", []string{"validate", "project"}, "does not accept positional arguments"},
 		{"unknown agent", []string{"validate", "--agent", "unknown"}, "expected codex"},
