@@ -1,6 +1,6 @@
 # Architecture
 
-These constraints are architectural decisions. They cover no requirement: we chose them by weighing their benefits against their costs. `internal/architecture_test.go` checks each of them, so a change that breaks one fails the build.
+These constraints are architectural decisions. They cover no requirement: we chose them by weighing their benefits against their costs. `internal/architecture_test.go` checks the production structure, and `test/acceptance/layout_test.go` checks the acceptance-test layout, so a change that breaks a constraint fails the build.
 
 ## Layers Depend Inward
 
@@ -39,5 +39,15 @@ Needs: utest
 `internal/cli/` and its sub-packages receive the services of all domains as parameters from `cmd/caf`. They have at least one package, avoid the services of all domains and `internal/global/filesystem/`, and avoid `os` and `net`. `cmd/` creates domain services only through the root `codingagentflow` package.
 
 Rationale: The CLI parses arguments, calls the services it receives, and maps their results to output and exit codes. The root package owns the application wiring, so the command and CLI stay independent of internal service packages.
+
+Needs: utest
+
+## Acceptance Tests Mirror Scenarios
+
+`constr~acceptance-test-layout~1`
+
+Each scenario in `doc/requirements/scenarios/` has its `[at -> ...]` marker in the acceptance test that mirrors the scenario file, as the developer guide describes. A marker in any other Go test file fails the check.
+
+Rationale: A reader finds the test of a scenario from its path alone, and a test in the wrong folder fails the build instead of a review.
 
 Needs: utest

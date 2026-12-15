@@ -89,6 +89,10 @@ Run the acceptance tests with `go test ./test/acceptance/...`. CI runs every acc
 | `test/acceptance/fixture.go` | Helpers for all domains |
 | `test/acceptance/<domain>/<domain>_fixture.go` | Helpers of one domain, for example `test/acceptance/oft-validation/oft_validation_fixture.go` |
 | `test/acceptance/<domain>/<requirement>/<use-case>/*_test.go` | The test files of one use case: file templates, checks, and one test function per scenario |
+| `test/acceptance/<domain>/domain/<class>_test.go` | The scenarios of one domain class |
+| `test/acceptance/global/<name>_test.go` | The scenarios of one global domain class |
+
+`test/acceptance/layout_test.go` checks that every `[at -> ...]` marker follows this structure.
 
 | Helper | Purpose |
 |---|---|
