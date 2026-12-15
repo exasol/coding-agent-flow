@@ -74,7 +74,9 @@ func TestCAFValidateReportsSelectedValidations(t *testing.T) {
 
 // [itest -> dsn~validation-command-output~1]
 func TestCAFValidateReportsMissingConfiguration(t *testing.T) {
-	exitCode, stdout, stderr := runCAF(t, t.TempDir(), "", "validate")
+	root := t.TempDir()
+	validationentrypoint.ExpectNoConfigurationAbove(t, root)
+	exitCode, stdout, stderr := runCAF(t, root, "", "validate")
 
 	if exitCode != 2 || stdout != "" || !strings.Contains(stderr, "E-CAF-14") {
 		t.Fatalf("got exit %d, stdout %q, stderr %q", exitCode, stdout, stderr)
