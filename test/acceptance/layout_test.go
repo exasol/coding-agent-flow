@@ -33,13 +33,12 @@ type expectedTestLocation struct {
 func TestAcceptanceTestsMirrorScenarios(t *testing.T) {
 	repositoryRoot := filepath.Clean(filepath.Join(mustWorkingDirectory(t), "..", ".."))
 	scenarioRoot := filepath.Join(repositoryRoot, "doc", "requirements", "scenarios")
-	scenarios := collectMatches(t, scenarioRoot, ".feature", scenarioIDPattern)
-	markers := collectMatches(t, repositoryRoot, "_test.go", atMarkerPattern)
-
-	problems, err := scenarioIDProblems(repositoryRoot, scenarioRoot)
+	scenarios, problems, err := collectScenarios(repositoryRoot, scenarioRoot)
 	if err != nil {
 		t.Fatal(err)
 	}
+	markers := collectMatches(t, repositoryRoot, "_test.go", atMarkerPattern)
+
 	for scenario, featureFiles := range scenarios {
 		if len(featureFiles) != 1 {
 			problems = append(problems, fmt.Sprintf("%s: defined in %s", scenario, strings.Join(featureFiles, ", ")))
@@ -76,7 +75,8 @@ func TestAcceptanceTestsMirrorScenarios(t *testing.T) {
 	}
 }
 
-func scenarioIDProblems(repositoryRoot, scenarioRoot string) ([]string, error) {
+func collectScenarios(repositoryRoot, scenarioRoot string) (map[string][]string, []string, error) {
+	scenarios := make(map[string][]string)
 	var problems []string
 	err := filepath.WalkDir(scenarioRoot, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil || entry.IsDir() || !strings.HasSuffix(entry.Name(), ".feature") {
@@ -88,14 +88,27 @@ func scenarioIDProblems(repositoryRoot, scenarioRoot string) ([]string, error) {
 		}
 		var pendingIDs []string
 		for index, line := range strings.Split(string(content), "\n") {
-			for _, match := range scenarioIDPattern.FindAllStringSubmatch(line, -1) {
-				pendingIDs = append(pendingIDs, match[1])
-			}
-			if !scenarioDeclarationPattern.MatchString(line) {
+			trimmed := strings.TrimSpace(line)
+			if strings.HasPrefix(trimmed, "@") {
+				for _, match := range scenarioIDPattern.FindAllStringSubmatch(line, -1) {
+					pendingIDs = append(pendingIDs, match[1])
+				}
 				continue
 			}
-			if len(pendingIDs) != 1 {
-				problems = append(problems, fmt.Sprintf("%s:%d: scenario has %d @id:scn tags, want 1", relativePath(repositoryRoot, path), index+1, len(pendingIDs)))
+			if scenarioDeclarationPattern.MatchString(line) {
+				if len(pendingIDs) != 1 {
+					problems = append(problems, fmt.Sprintf("%s:%d: scenario has %d @id:scn tags, want 1", relativePath(repositoryRoot, path), index+1, len(pendingIDs)))
+				} else {
+					scenarios[pendingIDs[0]] = append(scenarios[pendingIDs[0]], path)
+				}
+				pendingIDs = nil
+				continue
+			}
+			if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+				continue
+			}
+			for _, id := range pendingIDs {
+				problems = append(problems, fmt.Sprintf("%s: %s is not followed by a scenario", relativePath(repositoryRoot, path), id))
 			}
 			pendingIDs = nil
 		}
@@ -104,7 +117,7 @@ func scenarioIDProblems(repositoryRoot, scenarioRoot string) ([]string, error) {
 		}
 		return nil
 	})
-	return problems, err
+	return scenarios, problems, err
 }
 
 func collectMatches(t *testing.T, root, suffix string, pattern *regexp.Regexp) map[string][]string {
@@ -271,7 +284,7 @@ func TestScenarioPatternsAcceptNamesWithMultipleUnderscores(t *testing.T) {
 	}
 }
 
-func TestScenarioIDProblemsRejectsAScenarioWithoutAnID(t *testing.T) {
+func TestCollectScenariosRejectsAScenarioWithoutAnID(t *testing.T) {
 	repositoryRoot := t.TempDir()
 	scenarioRoot := filepath.Join(repositoryRoot, "doc", "requirements", "scenarios")
 	if err := os.MkdirAll(scenarioRoot, 0o700); err != nil {
@@ -282,11 +295,34 @@ func TestScenarioIDProblemsRejectsAScenarioWithoutAnID(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	problems, err := scenarioIDProblems(repositoryRoot, scenarioRoot)
+	_, problems, err := collectScenarios(repositoryRoot, scenarioRoot)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(problems) != 1 || !strings.Contains(problems[0], "example.feature:2") {
 		t.Fatalf("got %v, want one problem for example.feature:2", problems)
+	}
+}
+
+func TestCollectScenariosIgnoresScenarioIDReferencesInSteps(t *testing.T) {
+	repositoryRoot := t.TempDir()
+	scenarioRoot := filepath.Join(repositoryRoot, "doc", "requirements", "scenarios")
+	if err := os.MkdirAll(scenarioRoot, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	feature := "Feature: Example\n  @id:scn~example~1\n  Scenario: Example\n    Given text mentioning @id:scn~reference~1\n"
+	if err := os.WriteFile(filepath.Join(scenarioRoot, "example.feature"), []byte(feature), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	scenarios, problems, err := collectScenarios(repositoryRoot, scenarioRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(problems) != 0 {
+		t.Fatalf("got problems %v, want none", problems)
+	}
+	if len(scenarios) != 1 || len(scenarios["scn~example~1"]) != 1 {
+		t.Fatalf("got scenarios %v, want only scn~example~1", scenarios)
 	}
 }
