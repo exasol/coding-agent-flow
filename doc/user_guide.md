@@ -1,5 +1,26 @@
 # User Guide
 
+## Install CAF
+
+Download the archive for your operating system and architecture from the
+[GitHub release](https://github.com/exasol/coding-agent-flow/releases). Download the matching
+`caf_<version>_checksums.txt` file and verify the selected archive before extracting it. On Linux:
+
+```shell
+grep 'caf_<version>_<os>_<architecture>' caf_<version>_checksums.txt | sha256sum --check
+```
+
+On macOS, replace `sha256sum --check` with `shasum --algorithm 256 --check`. On Windows, compare
+`Get-FileHash <archive> -Algorithm SHA256` with the archive's entry in the checksum file.
+
+Extract the archive and move `caf` (`caf.exe` on Windows) to a directory on `PATH`. Verify the installation:
+
+```shell
+caf --help
+```
+
+CAF release archives support Linux, macOS, and Windows on `amd64` and `arm64`.
+
 ## Machine Validation CLI
 
 CAF provides one non-interactive validation command:
