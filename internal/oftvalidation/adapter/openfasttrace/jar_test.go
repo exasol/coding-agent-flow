@@ -219,43 +219,38 @@ func TestLocateJarInRepositoryUsesACachedJarWithoutMaven(t *testing.T) {
 	}
 }
 
-// Cached and newly downloaded JARs must report the version whose output CAF parses.
-//
 // [utest -> dsn~openfasttrace-jar~1]
-func TestLocateJarInRepositoryRefusesAnUnsupportedVersion(t *testing.T) {
-	for name, test := range map[string]struct {
-		arrange   func(t *testing.T, repository string) string
-		usesMaven bool
-	}{
-		"cached JAR": {func(t *testing.T, repository string) string {
-			t.Helper()
-			jar := filepath.Join(repository, "org", "itsallcode", "openfasttrace", "openfasttrace", openFastTraceVersion, "openfasttrace-"+openFastTraceVersion+".jar")
-			if err := os.MkdirAll(filepath.Dir(jar), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(jar, nil, 0o600); err != nil {
-				t.Fatal(err)
-			}
-			return ""
-		}, false},
-		"downloaded JAR": {func(t *testing.T, _ string) string {
-			return fakeMaven(t, true, 0)
-		}, true},
-	} {
-		t.Run(name, func(t *testing.T) {
-			repository := t.TempDir()
-			calls := test.arrange(t, repository)
-			fakeOpenFastTraceHelp(t, "OpenFastTrace 4.10.0", 0)
+func TestLocateJarInRepositoryRefusesACachedJarOfAnotherVersion(t *testing.T) {
+	repository := t.TempDir()
+	jar := filepath.Join(repository, "org", "itsallcode", "openfasttrace", "openfasttrace", openFastTraceVersion, "openfasttrace-"+openFastTraceVersion+".jar")
+	if err := os.MkdirAll(filepath.Dir(jar), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(jar, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	fakeOpenFastTraceHelp(t, "OpenFastTrace 4.10.0", 0)
 
-			_, err := locateJarInRepository(context.Background(), repository)
+	_, err := locateJarInRepository(context.Background(), repository)
 
-			if err == nil || !strings.Contains(err.Error(), "reports OpenFastTrace 4.10.0") || !strings.Contains(err.Error(), "want "+openFastTraceVersion) {
-				t.Fatalf("expected an unsupported-version error, got %v", err)
-			}
-			if test.usesMaven && recordedCalls(t, calls) == "" {
-				t.Fatal("expected Maven to download the JAR")
-			}
-		})
+	if err == nil || !strings.Contains(err.Error(), "reports OpenFastTrace 4.10.0") || !strings.Contains(err.Error(), "want "+openFastTraceVersion) {
+		t.Fatalf("expected an unsupported-version error, got %v", err)
+	}
+}
+
+// [utest -> dsn~openfasttrace-jar~1]
+func TestLocateJarInRepositoryRefusesADownloadedJarOfAnotherVersion(t *testing.T) {
+	repository := t.TempDir()
+	calls := fakeMaven(t, true, 0)
+	fakeOpenFastTraceHelp(t, "OpenFastTrace 4.10.0", 0)
+
+	_, err := locateJarInRepository(context.Background(), repository)
+
+	if err == nil || !strings.Contains(err.Error(), "reports OpenFastTrace 4.10.0") || !strings.Contains(err.Error(), "want "+openFastTraceVersion) {
+		t.Fatalf("expected an unsupported-version error, got %v", err)
+	}
+	if recordedCalls(t, calls) == "" {
+		t.Fatal("expected Maven to download the JAR")
 	}
 }
 
