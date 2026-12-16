@@ -23,6 +23,7 @@ func EncodeStop(decision domain.TurnDecision, output io.Writer) error {
 		response.Decision = "block"
 		response.Reason = decision.Reason()
 	case domain.EndTurn:
+		// Omitting decision lets Codex finish the turn and surface any reason as a message.
 		response.SystemMessage = decision.Reason()
 	default:
 		return fmt.Errorf("unsupported turn action %q", decision.Action())
