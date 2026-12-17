@@ -21,3 +21,4 @@ Initial release of coding-agent-flow.
 * #12: Added the compiled `caf validate` interface for CI and Codex Stop hooks, with automatic Target Project discovery.
 * #69: Use Case: Target Project Finder
 * #70: Added a versioned Codex Stop Hook definition for `caf validate --agent codex` and manual configuration instructions.
+* #62: Use Case Design: Agent Turn Validator
