@@ -46,6 +46,7 @@ func (limited *limitedBuffer) Write(data []byte) (int, error) {
 // output larger than outputLimit stops the command and returns an error; standard error keeps its first
 // maximumDiagnosticsSize bytes.
 func runBounded(ctx context.Context, outputLimit int, name string, arguments ...string) ([]byte, string, error) {
+	// [impl -> dsn~openfasttrace-output-limits~1]
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	stdout := &limitedBuffer{limit: outputLimit, onExceed: cancel}

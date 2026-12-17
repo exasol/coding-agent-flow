@@ -14,33 +14,38 @@ import (
 type aspecReport struct {
 	XMLName     xml.Name `xml:"specdocument"`
 	Collections []struct {
-		Type  domain.OFTArtifactType `xml:"doctype,attr"`
 		Items []struct {
-			ID       string `xml:"id"`
-			Revision int    `xml:"version"`
+			ID string `xml:"id"`
 		} `xml:"specobject"`
 	} `xml:"specobjects"`
 }
 
-// readASpecReport reads the specification item IDs from an aspec report. The report quotes Target Project content, so
-// its errors name only the kind of problem and the line.
-func readASpecReport(output []byte, valid bool) (domain.OFTValidation, error) {
+// hasItem reports whether the report lists an OFT Specification Item with an ID.
+func (report aspecReport) hasItem() bool {
+	for _, collection := range report.Collections {
+		for _, item := range collection.Items {
+			if item.ID != "" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// readASpecReport checks that the output is a complete aspec report and returns the OFT Trace with the verdict of OFT.
+// Each tracing defect belongs to an OFT Specification Item, so a complete report of the OFT Result failure lists at
+// least one. The report can quote Target Project content, so errors name only the kind of problem and the line.
+func readASpecReport(output []byte, result domain.OFTResult) (domain.OFTTrace, error) {
+	// [impl -> dsn~oft-tracing-validator~1]
 	// [impl -> req~target-project-content-privacy~1]
 	var report aspecReport
 	if err := xml.Unmarshal(output, &report); err != nil {
-		return domain.OFTValidation{}, reportError(err)
+		return domain.OFTTrace{}, reportError(err)
 	}
-	var ids []domain.OFTSpecificationItemID
-	for _, collection := range report.Collections {
-		for _, item := range collection.Items {
-			id, err := domain.NewOFTSpecificationItemID(collection.Type, item.ID, item.Revision)
-			if err != nil {
-				return domain.OFTValidation{}, errors.New("read OFT trace: the report holds an invalid OFT Specification Item ID")
-			}
-			ids = append(ids, id)
-		}
+	if result == domain.OFTFailure && !report.hasItem() {
+		return domain.OFTTrace{}, errors.New("read OFT trace: the report of the tracing defects lists no specification item")
 	}
-	return domain.NewOFTValidation(valid, ids), nil
+	return domain.NewOFTTrace(result), nil
 }
 
 // reportError describes an XML error of the report without the XML parser message, which quotes the report.

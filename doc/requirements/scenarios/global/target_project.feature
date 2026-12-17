@@ -14,13 +14,14 @@ Feature: Target Project
       | missing        |
       | a regular file |
 
-  @id:scn~global-target-project_symlinked-path~1
+  @id:scn~global-target-project_symlinked-path~2
   # Covers: req~target-project-directory~1
   # Needs: at
   Scenario: Work on the directory that a symbolic link as target project path points to
-    Given a target project path that is a symbolic link to a directory with valid content for each CAF Operation
+    Given a target project path that is a symbolic link to a directory with content that each CAF Operation reports a finding for
     When the caller runs each CAF Operation for the target project path
     Then each CAF Operation returns the result of the directory
+    And this result differs from the result of an empty directory
 
   @id:scn~global-target-project_unreadable-file~1
   # Covers: req~target-project-unreadable-file~1

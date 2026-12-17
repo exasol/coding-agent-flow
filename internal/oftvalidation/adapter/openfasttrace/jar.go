@@ -31,6 +31,7 @@ const versionTimeout = 30 * time.Second
 // locateJar returns the JAR from OPENFASTTRACE_JAR if set and of the supported version, else from the local Maven
 // repository, where Maven downloads it on first use.
 func locateJar(ctx context.Context) (string, error) {
+	// [impl -> dsn~openfasttrace-jar~1]
 	if configured := os.Getenv(jarEnvironmentVariable); configured != "" {
 		if _, err := os.Stat(configured); err != nil {
 			return "", fmt.Errorf("inspect OpenFastTrace JAR from %s: %w", jarEnvironmentVariable, err)
@@ -72,7 +73,7 @@ func locateJarInRepository(ctx context.Context, repository string) (string, erro
 		"openfasttrace-"+openFastTraceVersion+".jar",
 	)
 	if _, err := os.Stat(jar); err == nil {
-		return jar, nil
+		return verifyRepositoryJar(ctx, jar)
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return "", fmt.Errorf("inspect OpenFastTrace JAR: %w", err)
 	}
@@ -95,6 +96,14 @@ func locateJarInRepository(ctx context.Context, repository string) (string, erro
 	}
 	if _, err := os.Stat(jar); err != nil {
 		return "", fmt.Errorf("find downloaded OpenFastTrace JAR: %w", err)
+	}
+	return verifyRepositoryJar(ctx, jar)
+}
+
+// verifyRepositoryJar verifies a JAR from the Maven repository before CAF uses its output format.
+func verifyRepositoryJar(ctx context.Context, jar string) (string, error) {
+	if err := verifyVersion(ctx, jar); err != nil {
+		return "", fmt.Errorf("verify OpenFastTrace JAR from the Maven repository: %w", err)
 	}
 	return jar, nil
 }

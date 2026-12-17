@@ -37,6 +37,9 @@ var linkFiles = []acceptance.File{
 	acceptance.NewFile("doc/guide.md", "\n# Guide\n"),
 }
 
+// brokenLinkFiles hold a Broken Link.
+var brokenLinkFiles = []acceptance.File{codevalidation.Document("README.md", "doc/missing.md")}
+
 // runnerConfiguration selects the OFT Tracing Validator in the Validation Runner.
 var runnerConfiguration = validationentrypoint.Configuration("oft-tracing-validator")
 
@@ -47,22 +50,26 @@ type operation struct {
 	unreadable string
 	// invalidFiles make the CAF Operation return an error or a tool-failure result. They hold the fake secret.
 	invalidFiles []acceptance.File
+	// findingFiles hold content with a finding, so their result differs from the result of an empty directory.
+	findingFiles []acceptance.File
 	run          func(context.Context, codingagentflow.TargetProject) (any, error)
 }
 
 // operations lists each public CAF Operation.
 var operations = map[string]operation{
-	"OFT Tracing Validator": {oftFiles, "requirements.md", invalidOFTFiles, runOFTTracingValidator},
+	"OFT Tracing Validator": {oftFiles, "requirements.md", invalidOFTFiles, validationentrypoint.OFTTracing(false), runOFTTracingValidator},
 	// lychee reports each problem with a document as a Broken Link, a result that names what lychee found, so no content
 	// makes the Link Checkers return an error.
-	"Link Checker":          {linkFiles, "README.md", nil, runLinkChecker},
-	"External Link Checker": {linkFiles, "README.md", nil, runExternalLinkChecker},
+	"Link Checker":          {linkFiles, "README.md", nil, brokenLinkFiles, runLinkChecker},
+	"External Link Checker": {linkFiles, "README.md", nil, brokenLinkFiles, runExternalLinkChecker},
 	// The Validation Runner reports a failed validator as a tool-failure result and an unreadable .caf.yaml as an error.
 	"Validation Runner": {append([]acceptance.File{runnerConfiguration}, oftFiles...), ".caf.yaml",
-		append([]acceptance.File{runnerConfiguration}, invalidOFTFiles...), runValidationRunner},
+		append([]acceptance.File{runnerConfiguration}, invalidOFTFiles...), validationentrypoint.Project(false, "oft-tracing-validator"),
+		runValidationRunner},
 	// The Validation Runner reports an unknown validation, here named with the fake secret, as a tool-failure result.
 	"Validation Runner with an unknown validation": {append([]acceptance.File{runnerConfiguration}, oftFiles...), ".caf.yaml",
-		append([]acceptance.File{validationentrypoint.Configuration("oft-tracing-validator", fakeSecret)}, oftFiles...), runValidationRunner},
+		append([]acceptance.File{validationentrypoint.Configuration("oft-tracing-validator", fakeSecret)}, oftFiles...),
+		validationentrypoint.Project(false, "oft-tracing-validator"), runValidationRunner},
 }
 
 func runOFTTracingValidator(ctx context.Context, targetProject codingagentflow.TargetProject) (any, error) {
@@ -108,10 +115,10 @@ func TestTargetProject_pathNoDirectory(t *testing.T) {
 	}
 }
 
-// [at -> scn~global-target-project_symlinked-path~1]
+// [at -> scn~global-target-project_symlinked-path~2]
 func TestTargetProject_symlinkedPath(t *testing.T) {
 	for name, operation := range operations {
-		directory := acceptance.TargetProject(t, operation.files)
+		directory := acceptance.TargetProject(t, operation.findingFiles)
 		link := filepath.Join(t.TempDir(), "link")
 		if err := os.Symlink(directory.Path(), link); err != nil {
 			t.Fatal(err)
@@ -127,8 +134,12 @@ func TestTargetProject_symlinkedPath(t *testing.T) {
 			continue
 		}
 
-		if wantJSON, gotJSON := marshal(t, want), marshal(t, got); !bytes.Equal(wantJSON, gotJSON) {
+		wantJSON, gotJSON := marshal(t, want), marshal(t, got)
+		if !bytes.Equal(wantJSON, gotJSON) {
 			t.Errorf("%s: got %s for the symbolic link, want %s of the directory", name, gotJSON, wantJSON)
+		}
+		if empty, err := operation.run(t.Context(), acceptance.TargetProject(t, nil)); err == nil && bytes.Equal(marshal(t, empty), wantJSON) {
+			t.Errorf("%s: the directory gives the result %s of an empty directory", name, wantJSON)
 		}
 	}
 }
