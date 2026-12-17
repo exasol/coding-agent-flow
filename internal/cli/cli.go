@@ -17,11 +17,10 @@ import (
 )
 
 const (
-	exitSuccess                  = 0
-	exitFinding                  = 1
-	exitToolFailure              = 2
-	agentTurnValidationErrorCode = "E-CAF-16"
-	targetProjectErrorCode       = "E-CAF-14"
+	exitSuccess            = 0
+	exitFinding            = 1
+	exitToolFailure        = 2
+	targetProjectErrorCode = "E-CAF-14"
 )
 
 var errProjectNotConfigured = errors.New("no .caf.yaml found from the working directory to the filesystem root")
@@ -72,37 +71,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer, 
 func runCodex(ctx context.Context, stdin io.Reader, stdout io.Writer, stderr io.Writer, finder targetProjectFinder,
 	validator agentTurnValidator,
 ) int {
-	// [impl -> dsn~stop-hook-call~1]
-	input, err := codex.DecodeStop(stdin)
-	if err != nil {
-		fmt.Fprintln(stderr, err)
-		if encodeErr := codex.EncodeInvalidStop(stdout); encodeErr != nil {
-			fmt.Fprintln(stderr, "CAF could not encode the Codex Stop response")
-			return exitToolFailure
-		}
-		return exitSuccess
-	}
-
-	targetProject, found, err := finder.Find(domain.NewStartDirectory(input.WorkingDirectory))
-	if err != nil {
-		fmt.Fprintln(stderr, targetProjectError(err))
-		decision := domain.NewTargetProjectFailedTurnDecision(input.ContinuationActive, targetProjectErrorCode)
-		return writeCodexDecision(decision, stdout, stderr)
-	}
-	if !found {
-		return writeCodexDecision(domain.NewNoTargetProjectTurnDecision(), stdout, stderr)
-	}
-	event := domain.NewStopEvent(targetProject, input.ContinuationActive)
-	decision, err := validator.Validate(ctx, event)
-	if err != nil {
-		fmt.Fprintln(stderr, "CAF could not validate the agent turn")
-		decision = domain.NewFailedTurnDecision(event, agentTurnValidationErrorCode)
-	}
-	return writeCodexDecision(decision, stdout, stderr)
-}
-
-func writeCodexDecision(decision domain.TurnDecision, stdout io.Writer, stderr io.Writer) int {
-	if err := codex.EncodeStop(decision, stdout); err != nil {
+	if err := codex.NewStopHook(finder, validator).Handle(ctx, stdin, stdout, stderr); err != nil {
 		fmt.Fprintln(stderr, "CAF could not encode the Codex Stop response")
 		return exitToolFailure
 	}

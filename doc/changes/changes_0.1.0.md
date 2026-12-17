@@ -22,6 +22,7 @@ Initial release of coding-agent-flow.
 * #69: Use Case: Target Project Finder
 * #52: Use Case: OFT Tracing Validator – Tell Tracing Defects from OFT Errors
 * #70: Added a versioned Codex Stop Hook definition for `caf validate --agent codex` and manual configuration instructions.
+* #62: Use Case Design: Agent Turn Validator
 
 ## Refactoring
 

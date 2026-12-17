@@ -115,8 +115,8 @@ func TestRunCIReportsTheTargetProjectFinderError(t *testing.T) {
 	}
 }
 
-func TestRunCodexMapsTurnDecisionAndDiscoveredTargetProject(t *testing.T) {
-	// [utest -> dsn~stop-hook-call~1]
+// [utest -> dsn~validation-command~1]
+func TestRunCodexAnswersTheStopEventWithTheCodexAdapter(t *testing.T) {
 	finder := projectFinder()
 	finding := report(domain.Finding)
 	turnValidator := &fakeAgentTurnValidator{decision: decision(finding, false)}
@@ -127,61 +127,6 @@ func TestRunCodexMapsTurnDecisionAndDiscoveredTargetProject(t *testing.T) {
 		t.Fatalf("got exit %d, start %q, target %q, stderr %q", exit, finder.start, turnValidator.event.TargetProject().Path(), stderr)
 	}
 	assertJSON(t, `{"decision":"block","reason":"CAF validation reports problems:\n- check: finding CODE"}`, stdout)
-}
-
-func TestRunCodexLetsAgentStopAfterContinuationAndShowsRemainingProblems(t *testing.T) {
-	finding := report(domain.Finding)
-	turnValidator := &fakeAgentTurnValidator{decision: decision(finding, true)}
-
-	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput("/project", true), "/project", projectFinder(), &fakeValidationRunner{}, turnValidator)
-
-	if exit != exitSuccess || stderr != "" {
-		t.Fatalf("got exit %d, stderr %q", exit, stderr)
-	}
-	assertJSON(t, `{"systemMessage":"CAF validation reports problems:\n- check: finding CODE"}`, stdout)
-}
-
-func TestRunCodexLetsAgentStopForInvalidInput(t *testing.T) {
-	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, `{`, "/project", projectFinder(), &fakeValidationRunner{}, &fakeAgentTurnValidator{})
-
-	if exit != exitSuccess || !strings.Contains(stderr, "E-CAF-15") {
-		t.Fatalf("got exit %d, stderr %q", exit, stderr)
-	}
-	assertJSON(t, `{"systemMessage":"E-CAF-15: CAF could not read a valid Stop event."}`, stdout)
-}
-
-func TestRunCodexLetsAgentStopWhenProjectIsNotConfigured(t *testing.T) {
-	turnValidator := &fakeAgentTurnValidator{}
-
-	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput("/directory", false), "/directory", &fakeTargetProjectFinder{}, &fakeValidationRunner{}, turnValidator)
-
-	if exit != exitSuccess || stderr != "" || turnValidator.event.TargetProject().Path() != "" {
-		t.Fatalf("got exit %d, event target %q, stderr %q", exit, turnValidator.event.TargetProject().Path(), stderr)
-	}
-	assertJSON(t, `{}`, stdout)
-}
-
-func TestRunCodexReportsTheTargetProjectFinderError(t *testing.T) {
-	finder := &fakeTargetProjectFinder{err: exaerror.New("E-CAF-17").Message("The Start Directory is missing.")}
-	turnValidator := &fakeAgentTurnValidator{}
-
-	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput("/missing", false), "/missing", finder, &fakeValidationRunner{}, turnValidator)
-
-	if exit != exitSuccess || !strings.Contains(stderr, targetProjectErrorCode) || !strings.Contains(stderr, "E-CAF-17") || turnValidator.event.TargetProject().Path() != "" {
-		t.Fatalf("got exit %d, event target %q, stderr %q", exit, turnValidator.event.TargetProject().Path(), stderr)
-	}
-	assertJSON(t, `{"decision":"block","reason":"CAF could not run the validations: E-CAF-14."}`, stdout)
-}
-
-func TestRunCodexLetsAgentStopOnTheTargetProjectFinderErrorWhenContinuationIsActive(t *testing.T) {
-	finder := &fakeTargetProjectFinder{err: exaerror.New("E-CAF-17").Message("The Start Directory is missing.")}
-
-	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput("/missing", true), "/missing", finder, &fakeValidationRunner{}, &fakeAgentTurnValidator{})
-
-	if exit != exitSuccess || !strings.Contains(stderr, targetProjectErrorCode) {
-		t.Fatalf("got exit %d, stderr %q", exit, stderr)
-	}
-	assertJSON(t, `{"systemMessage":"CAF could not run the validations: E-CAF-14."}`, stdout)
 }
 
 // [utest -> dsn~validation-command~1]
@@ -206,17 +151,6 @@ func TestRunRejectsInvalidCommandInput(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestRunCodexReportsTurnValidationError(t *testing.T) {
-	turnValidator := &fakeAgentTurnValidator{err: errors.New("validation interrupted")}
-
-	exit, stdout, stderr := run(t, []string{"validate", "--agent", "codex"}, codexInput("/project", false), "/project", projectFinder(), &fakeValidationRunner{}, turnValidator)
-
-	if exit != exitSuccess || !strings.Contains(stderr, "could not validate") {
-		t.Fatalf("got exit %d, stderr %q", exit, stderr)
-	}
-	assertJSON(t, `{"decision":"block","reason":"CAF could not run the validations: E-CAF-16."}`, stdout)
 }
 
 func TestRunCodexReturnsToolFailureWhenResponseCannotBeWritten(t *testing.T) {
