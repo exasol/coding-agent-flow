@@ -1,6 +1,9 @@
 package codingagentflow
 
 import (
+	"io"
+
+	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/diagnosticswriter"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/application/service"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/domain"
 )
@@ -34,4 +37,10 @@ func NewAgentTurnValidator() (AgentTurnValidator, error) {
 		return AgentTurnValidator{}, err
 	}
 	return service.NewAgentTurnValidator(runner), nil
+}
+
+// Creates an AgentTurnValidator that validates with runner and writes the raw cause of each Validation Runner error to
+// diagnostics.
+func NewDiagnosingAgentTurnValidator(runner ValidationRunner, diagnostics io.Writer) AgentTurnValidator {
+	return service.NewAgentTurnValidator(runner).WithDiagnosticsSink(diagnosticswriter.NewSink(diagnostics))
 }

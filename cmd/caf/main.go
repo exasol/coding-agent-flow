@@ -9,7 +9,6 @@ import (
 
 	codingagentflow "github.com/exasol/coding-agent-flow"
 	"github.com/exasol/coding-agent-flow/internal/cli"
-	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/application/service"
 )
 
 func main() {
@@ -20,8 +19,6 @@ func main() {
 		fmt.Fprintln(os.Stderr, "CAF could not create the Validation Runner")
 		os.Exit(2)
 	}
-	turnValidator := service.NewAgentTurnValidator(runner).WithErrorReporter(func(err error) {
-		fmt.Fprintln(os.Stderr, err)
-	})
+	turnValidator := codingagentflow.NewDiagnosingAgentTurnValidator(runner, os.Stderr)
 	os.Exit(cli.Run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr, os.Getwd, codingagentflow.NewTargetProjectFinder(), runner, turnValidator))
 }
