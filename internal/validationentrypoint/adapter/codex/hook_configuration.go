@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"path/filepath"
+	"runtime"
+	"strings"
 )
 
 const stopHookCommand = "caf validate --agent codex"
@@ -24,7 +27,7 @@ func encodeConfigurationJSON(value any, indent string) ([]byte, error) {
 //
 //   - The existing configuration must be a valid JSON object.
 //   - Existing settings and hook handlers remain preserved.
-//   - CAF adds its Stop Hook only when the exact CAF command is missing.
+//   - CAF adds its Stop Hook only when no Stop handler directly invokes CAF validation for Codex.
 //   - The changed result is false when CAF is already installed.
 //   - Invalid configuration returns an error without producing replacement content.
 //
@@ -66,7 +69,7 @@ func mergeStopHookConfiguration(existing []byte) ([]byte, bool, error) {
 			return nil, false, errors.New("Codex Stop hooks must be a JSON array")
 		}
 	}
-	alreadyInstalled, err := containsCommandHandler(stopHookGroups, stopHookCommand)
+	alreadyInstalled, err := containsCommandHandler(stopHookGroups)
 	if err != nil {
 		return nil, false, err
 	}
@@ -101,14 +104,14 @@ func mergeStopHookConfiguration(existing []byte) ([]byte, bool, error) {
 	return merged, true, nil
 }
 
-// containsCommandHandler checks whether one of the hook groups already runs the exact command.
+// containsCommandHandler checks whether one of the hook groups already invokes CAF validation for Codex.
 //
 //   - A Stop entry contains groups.
 //   - Each group contains individual hook handlers.
-//   - CAF checks every handler for the exact command.
+//   - CAF recognizes path-qualified executables and both supported agent flag forms.
 //   - Unknown JSON fields remain preserved because this function only inspects each group.
 //   - Invalid JSON structures return an error instead of being silently replaced.
-func containsCommandHandler(groups []json.RawMessage, command string) (bool, error) {
+func containsCommandHandler(groups []json.RawMessage) (bool, error) {
 	for _, rawGroup := range groups {
 		var group struct {
 			Hooks []struct {
@@ -120,10 +123,41 @@ func containsCommandHandler(groups []json.RawMessage, command string) (bool, err
 			return false, err
 		}
 		for _, handler := range group.Hooks {
-			if handler.Type == "command" && handler.Command == command {
+			if handler.Type == "command" && invokesCAFValidation(handler.Command) {
 				return true, nil
 			}
 		}
 	}
 	return false, nil
+}
+
+func invokesCAFValidation(command string) bool {
+	fields := strings.Fields(command)
+	if len(fields) < 2 {
+		return false
+	}
+
+	executable := strings.Trim(fields[0], `"'`)
+	executableName := filepath.Base(executable)
+	isCAF := executableName == "caf" || runtime.GOOS == "windows" && strings.EqualFold(executableName, "caf.exe")
+	if !isCAF || fields[1] != "validate" {
+		return false
+	}
+
+	agent := ""
+	for index := 2; index < len(fields); index++ {
+		switch {
+		case fields[index] == "--":
+			return false
+		case strings.HasPrefix(fields[index], "--agent="):
+			agent = strings.Trim(strings.TrimPrefix(fields[index], "--agent="), `"'`)
+		case fields[index] == "--agent":
+			agent = ""
+			if index+1 < len(fields) && fields[index+1] != "--" {
+				index++
+				agent = strings.Trim(fields[index], `"'`)
+			}
+		}
+	}
+	return agent == "codex"
 }

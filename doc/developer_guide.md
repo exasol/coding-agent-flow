@@ -53,7 +53,7 @@ caf install hooks --agent codex --scope project
 
 CAF searches from the current working directory toward the filesystem root for the nearest `.caf.yaml` and writes the hook to `<target-project>/.codex/hooks.json`.
 
-The installer preserves existing settings and hooks. Running it again succeeds without adding another `caf validate --agent codex` handler. If `caf` is unavailable on `PATH`, the configuration remains unchanged.
+The installer preserves existing settings and hooks, but a successful installation reformats the JSON and may reorder object keys. Running it again succeeds without adding another CAF Codex validation handler and leaves an already-installed configuration unchanged. If `caf` is unavailable on `PATH`, the configuration remains unchanged.
 If a user-level `hooks.json` is a symbolic link, the installer updates its target and preserves the link and the target's permissions. Project installation rejects paths that resolve outside the Target Project.
 
 Open `/hooks` in Codex to review and trust the installed hook. The hook uses the Stop event working directory to discover the Target Project, so it does not store a project path or validation settings.

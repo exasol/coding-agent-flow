@@ -252,6 +252,52 @@ func TestInstallStopHookConfigurationKeepsProjectWritesInsideTargetProject(t *te
 	}
 }
 
+// TestWriteConfigurationAtomicallyWithinRootRejectsSymlinkEscape checks writes stay beneath the opened project root.
+//
+//   - The project configuration directory is a symbolic link to an outside directory.
+//   - Rooted replacement refuses to create a temporary file through that link.
+//   - The outside directory remains unchanged.
+//
+// [utest -> dsn~codex-stop-hook-installation~1]
+func TestWriteConfigurationAtomicallyWithinRootRejectsSymlinkEscape(t *testing.T) {
+	projectRoot := t.TempDir()
+	outsideDirectory := t.TempDir()
+	outsideConfiguration := filepath.Join(outsideDirectory, "hooks.json")
+	existing := []byte(`{"theme":"dark"}`)
+	if err := os.WriteFile(outsideConfiguration, existing, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outsideDirectory, filepath.Join(projectRoot, ".codex")); err != nil {
+		t.Fatal(err)
+	}
+
+	root, err := os.OpenRoot(projectRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+
+	err = writeConfigurationAtomicallyWithinRoot(root, filepath.Join(".codex", "hooks.json"), []byte(`{}`), 0o600)
+	if err == nil {
+		t.Fatal("expected rooted replacement to reject the outside symlink")
+	}
+
+	content, err := os.ReadFile(outsideConfiguration)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(content, existing) {
+		t.Fatalf("outside configuration changed:\ngot:  %s\nwant: %s", content, existing)
+	}
+	entries, err := os.ReadDir(outsideDirectory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != "hooks.json" {
+		t.Fatalf("outside directory contains unexpected files: %v", entries)
+	}
+}
+
 // TestInstallStopHookConfigurationKeepsInstalledFileUnchanged checks filesystem idempotency.
 //
 //   - The existing file already contains the CAF Stop command.
@@ -448,6 +494,37 @@ func TestInstallStopHookReportsInvalidConfigurationWithoutContent(t *testing.T) 
 	}
 	if !bytes.Equal(content, existing) {
 		t.Fatalf("configuration changed:\ngot:  %s\nwant: %s", content, existing)
+	}
+}
+
+// TestInstallStopHookErrorNamesConfigurationOnce checks installation diagnostics avoid repeating the target path.
+//
+//   - The caf executable is available on PATH.
+//   - The selected configuration contains invalid JSON.
+//   - The safe error reports the configuration path exactly once.
+//
+// [utest -> dsn~codex-stop-hook-installation~1]
+func TestInstallStopHookErrorNamesConfigurationOnce(t *testing.T) {
+	testRoot := t.TempDir()
+	binaryDirectory := filepath.Join(testRoot, "bin")
+	configurationPath := filepath.Join(testRoot, "hooks.json")
+	if err := os.Mkdir(binaryDirectory, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(binaryDirectory, "caf"), []byte("test executable"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(configurationPath, []byte(`{"hooks":`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", binaryDirectory)
+
+	_, err := InstallStopHook(configurationPath, "")
+	if err == nil {
+		t.Fatal("expected invalid configuration to fail")
+	}
+	if count := strings.Count(err.Error(), configurationPath); count != 1 {
+		t.Fatalf("configuration path appears %d times in error: %v", count, err)
 	}
 }
 
