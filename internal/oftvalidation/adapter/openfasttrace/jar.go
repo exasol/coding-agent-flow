@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const openFastTraceVersion = "4.11.0"
+const openFastTraceVersion = "4.12.1"
 
 const jarEnvironmentVariable = "OPENFASTTRACE_JAR"
 
@@ -22,7 +22,7 @@ const (
 	mavenRepositoryDirectory     = ".m2/repository" // below the home directory
 )
 
-// versionPattern matches the first line of "oft help", such as "OpenFastTrace 4.11.0".
+// versionPattern matches the first line of "oft help", such as "OpenFastTrace 4.12.1".
 var versionPattern = regexp.MustCompile(`^OpenFastTrace (\S+)$`)
 
 // versionTimeout limits the time "oft help" may take, including the Java start.

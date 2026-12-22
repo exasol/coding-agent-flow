@@ -1,53 +1,12 @@
 package cli
 
 import (
-	"flag"
 	"fmt"
 	"io"
 
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/adapter/codex"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/domain"
 )
-
-// runInstallHooks parses the public Stop Hook installation command.
-//
-//   - The supported resource is hooks.
-//   - The caller must explicitly select the Codex agent.
-//   - User scope is selected by default.
-//   - Additional positional arguments are rejected.
-//
-// [impl -> req~codex-stop-hook-installation~1]
-func runInstallHooks(
-	args []string,
-	stdout io.Writer,
-	stderr io.Writer,
-	getwd func() (string, error),
-	finder targetProjectFinder,
-) int {
-	if len(args) == 0 || args[0] != "hooks" {
-		fmt.Fprintln(stderr, "Usage: caf install hooks --agent codex [--scope user|project]")
-		return exitToolFailure
-	}
-
-	flags := flag.NewFlagSet("caf install hooks", flag.ContinueOnError)
-	flags.SetOutput(stderr)
-	agent := flags.String("agent", "", "coding agent: codex")
-	scope := flags.String("scope", "user", "installation scope: user or project")
-
-	if err := flags.Parse(args[1:]); err != nil {
-		return exitToolFailure
-	}
-	if flags.NArg() != 0 {
-		fmt.Fprintln(stderr, "caf install hooks does not accept positional arguments")
-		return exitToolFailure
-	}
-	if *agent != "codex" {
-		fmt.Fprintf(stderr, "unsupported agent %q; expected codex\n", *agent)
-		return exitToolFailure
-	}
-
-	return runInstallCodexHooks(*scope, stdout, stderr, getwd, finder)
-}
 
 // runInstallCodexHooks installs the Codex Stop Hook in the selected scope.
 //

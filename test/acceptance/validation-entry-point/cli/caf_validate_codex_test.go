@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/exasol/coding-agent-flow/test/acceptance"
+	validationentrypoint "github.com/exasol/coding-agent-flow/test/acceptance/validation-entry-point"
 )
 
 // [itest -> dsn~stop-hook-call~2]
@@ -81,6 +82,7 @@ func TestCAFValidateCodexReportsInvalidConfiguration(t *testing.T) {
 // [itest -> dsn~stop-hook-call~2]
 func TestCAFValidateCodexIsNotApplicableWithoutProjectConfiguration(t *testing.T) {
 	root := t.TempDir()
+	validationentrypoint.ExpectNoConfigurationAbove(t, root)
 	input, err := json.Marshal(map[string]any{
 		"hook_event_name":  "Stop",
 		"cwd":              root,

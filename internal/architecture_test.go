@@ -31,6 +31,9 @@ const testFolder = "test"
 // cliFolder holds the command line interface. It receives the services of all domains from the root package. The CLI layer selects it and its sub-packages.
 const cliFolder = "cli"
 
+// commandFolder holds the compiled CAF entry points. They receive services from the root package.
+const commandFolder = "cmd"
+
 // layerFolders maps each layer of a domain to its folder pattern. The suffix "..." matches the folder package and its sub-packages.
 var layerFolders = map[string]string{
 	"Domain":  "domain...",
@@ -174,7 +177,7 @@ func TestOnlyAdaptersUseTheFileSystem(t *testing.T) {
 }
 
 // TestCLIAvoidsServicesAndTheFileSystem checks with archunit that the CLI avoids the services of all domains and the
-// Global File System, and with go/parser that the CLI avoids os and net.
+// Global File System, and with go/parser that the CLI avoids os and net and cmd avoids domain services.
 //
 // [utest -> constr~cli-avoids-services~1]
 func TestCLIAvoidsServicesAndTheFileSystem(t *testing.T) {
@@ -193,6 +196,16 @@ func TestCLIAvoidsServicesAndTheFileSystem(t *testing.T) {
 		for _, path := range importsOf(t, file) {
 			if isInputOutput(path) {
 				t.Errorf("%s imports %s, which the CLI avoids", file, path)
+			}
+		}
+	}
+	for _, file := range goFiles(t, filepath.Join(moduleRoot, commandFolder)) {
+		for _, path := range importsOf(t, file) {
+			for _, domain := range domains(t) {
+				servicePackage := internalPackage + domain + "/application/service"
+				if path == servicePackage || strings.HasPrefix(path, servicePackage+"/") {
+					t.Errorf("%s imports %s; commands receive domain services from the root package", file, path)
+				}
 			}
 		}
 	}

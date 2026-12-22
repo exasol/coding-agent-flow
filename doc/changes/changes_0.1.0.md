@@ -24,6 +24,7 @@ Initial release of coding-agent-flow.
 * #70: Added a versioned Codex Stop Hook definition for `caf validate --agent codex` and manual configuration instructions.
 * #71: Added `caf install hooks --agent codex` with user and project scopes for safe, idempotent Codex Stop Hook installation.
 * #62: Use Case Design: Agent Turn Validator
+* #74: Adopted Cobra for CLI routing and separated user documentation from developer documentation.
 
 ## Refactoring
 
