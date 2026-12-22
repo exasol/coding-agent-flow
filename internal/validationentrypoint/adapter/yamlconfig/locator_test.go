@@ -1,6 +1,8 @@
 package yamlconfig
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -96,5 +98,42 @@ func TestLocatorAppliesTheSharedTargetProjectRules(t *testing.T) {
 
 	if err == nil || found || !strings.Contains(err.Error(), "E-CAF-17") {
 		t.Fatalf("got %t, %v, want E-CAF-17", found, err)
+	}
+}
+
+// [utest -> req~start-directory-error~1]
+func TestLocatorReportsOnlyAPermissionProblemOfTheStartDirectoryAsUnreadable(t *testing.T) {
+	start := resolved(t, mkdir(t, filepath.Join(t.TempDir(), "project")))
+	diskError := errors.New("disk error")
+	tests := map[string]struct {
+		failingPath string
+		failure     error
+		wantCode    bool
+	}{
+		"permission error in the Start Directory": {filepath.Join(start, FileName), fs.ErrPermission, true},
+		"other error in the Start Directory":      {filepath.Join(start, FileName), diskError, false},
+		"permission error in a parent folder":     {filepath.Join(filepath.Dir(start), FileName), fs.ErrPermission, false},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			lstat := func(path string) (fs.FileInfo, error) {
+				if path == test.failingPath {
+					return nil, test.failure
+				}
+				return nil, fs.ErrNotExist
+			}
+
+			_, found, err := (Locator{lstat: lstat}).Locate(domain.NewStartDirectory(start))
+
+			if err == nil || found {
+				t.Fatalf("got %t, %v, want an error", found, err)
+			}
+			if strings.Contains(err.Error(), "E-CAF-17") != test.wantCode {
+				t.Fatalf("got %v, want E-CAF-17: %t", err, test.wantCode)
+			}
+			if !test.wantCode && !errors.Is(err, test.failure) {
+				t.Fatalf("got %v, want the original error %v", err, test.failure)
+			}
+		})
 	}
 }
