@@ -1,6 +1,8 @@
 package codex
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -154,21 +156,43 @@ func installStopHookConfigurationWithin(configurationPath string, allowedWriteRo
 	if err != nil {
 		return false, err
 	}
-	existing, err := os.ReadFile(writePath)
+	var existing []byte
+	var confinedRoot *os.Root
+	var relativePath string
+	if allowedWriteRoot != "" {
+		confinedRoot, relativePath, err = openConfigurationRoot(allowedWriteRoot, writePath)
+		if err != nil {
+			return false, err
+		}
+		defer confinedRoot.Close()
+		existing, err = confinedRoot.ReadFile(relativePath)
+	} else {
+		existing, err = os.ReadFile(writePath)
+	}
 
 	switch {
 	case errors.Is(err, os.ErrNotExist):
 		existing = []byte(`{}`)
 	case err != nil:
-		return false, fmt.Errorf("read Codex configuration %q: %w", configurationPath, err)
+		return false, fmt.Errorf("read Codex configuration: %w", err)
 	}
 
 	merged, changed, err := mergeStopHookConfiguration(existing)
 	if err != nil {
-		return false, fmt.Errorf("merge Codex configuration %q: %w", configurationPath, err)
+		return false, fmt.Errorf("merge Codex configuration: %w", err)
 	}
 	if !changed {
 		return false, nil
+	}
+
+	if confinedRoot != nil {
+		if err := confinedRoot.MkdirAll(filepath.Dir(relativePath), 0o700); err != nil {
+			return false, fmt.Errorf("create Codex configuration directory: %w", err)
+		}
+		if err := writeConfigurationAtomicallyWithinRoot(confinedRoot, relativePath, merged, fileMode); err != nil {
+			return false, err
+		}
+		return true, nil
 	}
 
 	if err := os.MkdirAll(filepath.Dir(writePath), 0o700); err != nil {
@@ -179,6 +203,27 @@ func installStopHookConfigurationWithin(configurationPath string, allowedWriteRo
 	}
 
 	return true, nil
+}
+
+func openConfigurationRoot(rootPath string, configurationPath string) (*os.Root, string, error) {
+	resolvedRoot, err := resolvePathWithMissingSuffix(rootPath)
+	if err != nil {
+		return nil, "", fmt.Errorf("resolve Target Project root: %w", err)
+	}
+	resolvedConfiguration, err := resolvePathWithMissingSuffix(configurationPath)
+	if err != nil {
+		return nil, "", fmt.Errorf("resolve Codex configuration path: %w", err)
+	}
+	relativePath, err := filepath.Rel(resolvedRoot, resolvedConfiguration)
+	if err != nil || !filepath.IsLocal(relativePath) || relativePath == "." {
+		return nil, "", fmt.Errorf("Codex configuration resolves outside the allowed root %q", rootPath)
+	}
+
+	root, err := os.OpenRoot(resolvedRoot)
+	if err != nil {
+		return nil, "", fmt.Errorf("open Target Project root: %w", err)
+	}
+	return root, relativePath, nil
 }
 
 // writeConfigurationAtomically safely replaces a Codex configuration file.
@@ -219,7 +264,52 @@ func writeConfigurationAtomically(
 		return fmt.Errorf("close temporary Codex configuration: %w", err)
 	}
 	if err := os.Rename(temporaryPath, configurationPath); err != nil {
-		return fmt.Errorf("replace Codex configuration %q: %w", configurationPath, err)
+		return fmt.Errorf("replace Codex configuration: %w", err)
 	}
 	return nil
+}
+
+func writeConfigurationAtomicallyWithinRoot(
+	root *os.Root,
+	relativePath string,
+	content []byte,
+	fileMode os.FileMode,
+) error {
+	directory := filepath.Dir(relativePath)
+	for attempt := 0; attempt < 10; attempt++ {
+		var randomBytes [12]byte
+		if _, err := rand.Read(randomBytes[:]); err != nil {
+			return fmt.Errorf("generate temporary Codex configuration name: %w", err)
+		}
+		temporaryPath := filepath.Join(directory, ".hooks-"+hex.EncodeToString(randomBytes[:])+".tmp")
+		temporaryFile, err := root.OpenFile(temporaryPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if errors.Is(err, os.ErrExist) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("create temporary Codex configuration: %w", err)
+		}
+		defer root.Remove(temporaryPath)
+
+		if err := temporaryFile.Chmod(fileMode); err != nil {
+			temporaryFile.Close()
+			return fmt.Errorf("set temporary Codex configuration permissions: %w", err)
+		}
+		if _, err := temporaryFile.Write(content); err != nil {
+			temporaryFile.Close()
+			return fmt.Errorf("write temporary Codex configuration: %w", err)
+		}
+		if err := temporaryFile.Sync(); err != nil {
+			temporaryFile.Close()
+			return fmt.Errorf("synchronize temporary Codex configuration: %w", err)
+		}
+		if err := temporaryFile.Close(); err != nil {
+			return fmt.Errorf("close temporary Codex configuration: %w", err)
+		}
+		if err := root.Rename(temporaryPath, relativePath); err != nil {
+			return fmt.Errorf("replace Codex configuration: %w", err)
+		}
+		return nil
+	}
+	return errors.New("create temporary Codex configuration: too many name collisions")
 }
