@@ -33,7 +33,7 @@ func NewAdapter() Adapter {
 func (Adapter) Trace(ctx context.Context, targetProject global.TargetProject) (domain.OFTTrace, error) {
 	// [impl -> req~oft-tracing-error~1]
 	// [impl -> req~target-project-directory~1]
-	// [impl -> req~target-project-read-only~1]
+	// [impl -> req~target-project-read-only~2]
 	root, err := filesystem.ResolveDirectory(targetProject)
 	if err != nil {
 		return domain.OFTTrace{}, err

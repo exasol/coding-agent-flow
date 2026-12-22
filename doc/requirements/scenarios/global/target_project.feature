@@ -41,12 +41,12 @@ Feature: Target Project
     When the caller runs each CAF Operation for the target project path
     Then each CAF Operation returns an error that names the unreadable file
 
-  @id:scn~global-target-project_read-only~1
-  # Covers: req~target-project-read-only~1
+  @id:scn~global-target-project_read-only~2
+  # Covers: req~target-project-read-only~2
   # Needs: at
-  Scenario: Leave the target project unchanged
+  Scenario: Leave the target project unchanged during validation
     Given a target project path containing valid content for each CAF Operation
-    When the caller runs each CAF Operation for the target project path
+    When the caller runs each CAF validation operation for the target project path
     Then the target project is unchanged
 
   @id:scn~global-target-project_content-privacy~1

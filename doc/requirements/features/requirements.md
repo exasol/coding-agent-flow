@@ -156,9 +156,9 @@ Rationale: A check that skips an unreadable file reports success for a file that
 
 ## Target Project Read-only
 
-`req~target-project-read-only~1`
+`req~target-project-read-only~2`
 
-CAF leaves the Target Project unchanged.
+CAF validation leaves the Target Project unchanged.
 
 Covers:
 
@@ -166,7 +166,7 @@ Covers:
 
 Needs: scn, impl, utest
 
-Rationale: A coding agent runs CAF at any time without side effects.
+Rationale: A coding agent runs CAF validation at any time without side effects; an explicit installation request is a separate operation.
 
 ## Target Project Problem Location
 
@@ -195,6 +195,20 @@ Covers:
 Needs: dsn, scn, impl, utest
 
 Rationale: A Target Project file can hold a credential, and CAF errors and responses appear in CLI output, hook output, and logs.
+
+## Codex Stop Hook Installation
+
+`req~codex-stop-hook-installation~1`
+
+CAF installs its Codex Stop Hook in the Codex configuration selected by the CAF Caller when the caller requests installation.
+
+Covers:
+
+- `feat~validation-entry-point~1`
+
+Needs: dsn, scn, impl, utest
+
+Rationale: The CAF Caller controls whether and where CAF changes the Codex configuration.
 
 ## Agent Turn Validation
 

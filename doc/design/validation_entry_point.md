@@ -99,6 +99,33 @@ Needs: impl, utest
 
 Rationale: Codex runs the command in the session working directory and sends the Stop event through standard input, so CAF can discover the Target Project and use the existing Codex validation interface.
 
+## Codex Stop Hook Installation
+
+`dsn~codex-stop-hook-installation~1`
+
+`caf install hooks --agent codex [--scope user|project]` installs the versioned Codex Stop Hook definition. The default scope is `user`.
+
+| Scope | Configuration file |
+| --- | --- |
+| `user` | `$CODEX_HOME/hooks.json`, or `<user-home>/.codex/hooks.json` when `$CODEX_HOME` is unset |
+| `project` | `<target-project-root>/.codex/hooks.json`, where CAF discovers the Target Project from the current working directory |
+
+Before changing the configuration, CAF verifies that the `caf` command is available on `PATH`, because the installed hook invokes `caf validate --agent codex`.
+
+When the configuration file is missing, CAF creates it with the Stop Hook definition and private permissions. When the file exists, CAF requires a regular file containing a valid JSON object and preserves its existing settings, hooks, and permissions. A successful installation reformats the JSON and may reorder object keys; an already-installed hook leaves the file unchanged. If the user configuration path is a symbolic link to a regular file, CAF atomically updates its target and preserves the link. Project scope performs file operations through an opened Target Project root, so a changed `.codex` path cannot redirect the write outside that root. CAF rejects directories and other special files before reading them. CAF adds the versioned hook group to `hooks.Stop` only when no Stop command directly invokes CAF validation for Codex, including path-qualified `caf` executables and both `--agent codex` and `--agent=codex` forms.
+
+Successful installation and an already-installed hook both exit with status 0 and write a message to standard output. An unavailable `caf` command exits with status 2 and `E-CAF-18`. An invalid configuration or filesystem failure exits with status 2 and `E-CAF-19`. Other unsupported input and Target Project discovery failures also exit with status 2. Installation errors name the configuration file and the kind of problem without quoting its content. CAF performs no configuration write until command availability, path resolution, JSON parsing, and hook merging succeed.
+
+Idempotency applies only to the selected configuration file.
+
+Covers:
+
+- `req~codex-stop-hook-installation~1`
+
+Needs: impl, utest, itest
+
+Rationale: The installer reuses the versioned hook definition while preserving the caller's existing Codex configuration.
+
 ## Codex Stop Event
 
 `dsn~codex-stop-event~1`
