@@ -2,6 +2,7 @@ package codex
 
 import (
 	"bytes"
+	"encoding/json"
 	"testing"
 )
 
@@ -127,6 +128,41 @@ func TestMergeStopHookConfigurationDoesNotDuplicateCAFStopHandler(t *testing.T) 
 		t.Fatal("expected the configuration to remain unchanged")
 	}
 	assertJSONEqual(t, "unchanged configuration", string(existing), string(merged))
+}
+
+// TestMergeStopHookConfigurationRecognizesEquivalentCAFCommands checks command forms that already invoke CAF validation.
+//
+//   - The existing command may use a path-qualified CAF executable.
+//   - The Codex agent flag may use either supported syntax.
+//   - Installation does not add a duplicate CAF handler.
+//
+// [utest -> dsn~codex-stop-hook-installation~1]
+func TestMergeStopHookConfigurationRecognizesEquivalentCAFCommands(t *testing.T) {
+	for _, command := range []string{
+		"/usr/local/bin/caf validate --agent codex",
+		"caf validate --agent=codex",
+		`"/usr/local/bin/caf" validate --agent "codex"`,
+	} {
+		t.Run(command, func(t *testing.T) {
+			encodedCommand, err := json.Marshal(command)
+			if err != nil {
+				t.Fatal(err)
+			}
+			existing := []byte(`{"hooks":{"Stop":[{"hooks":[{"type":"command","command":` + string(encodedCommand) + `}]}]}}`)
+
+			merged, changed, err := mergeStopHookConfiguration(existing)
+
+			if err != nil {
+				t.Fatal(err)
+			}
+			if changed {
+				t.Fatalf("added a duplicate CAF handler beside %q", command)
+			}
+			if !bytes.Equal(merged, existing) {
+				t.Fatalf("existing configuration changed:\ngot:  %s\nwant: %s", merged, existing)
+			}
+		})
+	}
 }
 
 // TestMergeStopHookConfigurationRejectsInvalidConfiguration checks that CAF does not replace malformed configuration.
