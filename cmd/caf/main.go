@@ -19,8 +19,6 @@ func main() {
 		fmt.Fprintln(os.Stderr, "CAF could not create the Validation Runner")
 		os.Exit(2)
 	}
-	turnValidator := codingagentflow.NewAgentTurnValidatorWithRunner(runner, codingagentflow.WithErrorReporter(func(err error) {
-		fmt.Fprintln(os.Stderr, err)
-	}))
+	turnValidator := codingagentflow.NewDiagnosingAgentTurnValidator(runner, os.Stderr)
 	os.Exit(cli.Run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr, os.Getwd, codingagentflow.NewTargetProjectFinder(), runner, turnValidator))
 }

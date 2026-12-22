@@ -30,7 +30,7 @@ The initial agent integration supports Codex:
 caf validate --agent codex
 ```
 
-The Codex `Stop` hook supplies one JSON object through standard input. CAF uses the payload's `cwd` for project discovery and writes only Codex response JSON to standard output. A pass produces `{}`. A finding or tool failure produces a `decision: block` response so Codex continues working. If no `.caf.yaml` is found, CAF is not applicable and produces `{}`. If `stop_hook_active` is already true, CAF returns a `systemMessage` and lets the turn stop to prevent an uncontrolled continuation loop. Invalid Stop input also returns a safe `systemMessage` and lets the turn stop because CAF cannot determine whether a continuation is already active. A configuration failure writes its safe, actionable diagnostics to standard error while the Codex response contains only the error code.
+The Codex `Stop` hook supplies one JSON object through standard input. CAF uses the payload's `cwd` for project discovery and writes only Codex response JSON to standard output. A pass produces `{}`. A finding or tool failure produces a `decision: block` response so Codex continues working. If no `.caf.yaml` is found, CAF is not applicable and produces `{}`. If `stop_hook_active` is true, CAF lets the turn stop and reports remaining problems as `systemMessage`, or produces `{}` on a pass. This bounds the continuation loop. Invalid Stop input also returns a safe `systemMessage` and lets the turn stop because CAF cannot determine whether a continuation is already active. When `SIGINT` or `SIGTERM` interrupts CAF, it produces `{}`. A configuration failure writes its safe, actionable diagnostics to standard error while the Codex response contains only the error code. CAF discards the raw output of a failed validator.
 
 ### Install the Stop Hook
 
@@ -53,7 +53,7 @@ caf install hooks --agent codex --scope project
 
 CAF searches from the current working directory toward the filesystem root for the nearest `.caf.yaml` and writes the hook to `<target-project>/.codex/hooks.json`.
 
-The installer preserves existing settings and hooks. Running it again succeeds without adding another `caf validate --agent codex` handler. If `caf` is unavailable on `PATH`, the configuration remains unchanged.
+The installer preserves existing settings and hooks, but a successful installation reformats the JSON and may reorder object keys. Running it again succeeds without adding another CAF Codex validation handler and leaves an already-installed configuration unchanged. If `caf` is unavailable on `PATH`, the configuration remains unchanged.
 If a user-level `hooks.json` is a symbolic link, the installer updates its target and preserves the link and the target's permissions. Project installation rejects paths that resolve outside the Target Project.
 
 Open `/hooks` in Codex to review and trust the installed hook. The hook uses the Stop event working directory to discover the Target Project, so it does not store a project path or validation settings.

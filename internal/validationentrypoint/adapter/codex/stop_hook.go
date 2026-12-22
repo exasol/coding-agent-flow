@@ -1,91 +1,66 @@
-// Package codex maps the Codex Stop-hook protocol to Validation Entry Point domain types.
 package codex
 
 import (
-	"bytes"
-	"encoding/json"
-	"errors"
+	"context"
 	"fmt"
 	"io"
 
 	exaerror "github.com/exasol/error-reporting-go"
 
+	"github.com/exasol/coding-agent-flow/internal/global"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/domain"
 )
 
-const (
-	maximumHookInputSize = 1 << 20
-	invalidStopEventCode = "E-CAF-15"
-)
+const targetProjectErrorCode = "E-CAF-14"
 
-// StopInput contains the provider-neutral values that the CLI needs before it can build a StopEvent.
-type StopInput struct {
-	WorkingDirectory   string
-	ContinuationActive bool
+type turnValidator interface {
+	Validate(context.Context, domain.StopEvent) (domain.TurnDecision, error)
 }
 
-type stopEventPayload struct {
-	WorkingDirectory string `json:"cwd"`
-	HookEventName    string `json:"hook_event_name"`
-	StopHookActive   *bool  `json:"stop_hook_active"`
+type targetProjectFinder interface {
+	Find(start domain.StartDirectory) (global.TargetProject, bool, error)
 }
 
-type stopResponse struct {
-	Decision      string `json:"decision,omitempty"`
-	Reason        string `json:"reason,omitempty"`
-	SystemMessage string `json:"systemMessage,omitempty"`
+// Answers Codex Stop events with the Agent Turn Validator. Each call is independent.
+type StopHook struct {
+	finder    targetProjectFinder
+	validator turnValidator
 }
 
-// DecodeStop reads one bounded Codex Stop event and keeps only the values used by CAF.
-func DecodeStop(input io.Reader) (StopInput, error) {
-	// [impl -> dsn~codex-stop-event~1]
-	data, err := io.ReadAll(io.LimitReader(input, maximumHookInputSize+1))
+// Creates a StopHook that finds the Target Project with finder and validates it with validator.
+func NewStopHook(finder targetProjectFinder, validator turnValidator) StopHook {
+	return StopHook{finder: finder, validator: validator}
+}
+
+// Reads one Stop event from input and writes one Stop response to output. Raw causes go to diagnostics. Returns the
+// error of writing the response.
+func (hook StopHook) Handle(ctx context.Context, input io.Reader, output io.Writer, diagnostics io.Writer) error {
+	// [impl -> dsn~stop-hook-call~2]
+	start, continuationActive, err := DecodeStop(input)
 	if err != nil {
-		return StopInput{}, invalidStopEventError()
+		fmt.Fprintln(diagnostics, err)
+		return EncodeInvalidStop(output)
 	}
-	if len(data) > maximumHookInputSize {
-		return StopInput{}, invalidStopEventError()
+	targetProject, found, err := hook.finder.Find(start)
+	if err != nil {
+		fmt.Fprintln(diagnostics, targetProjectError(err))
+		return EncodeStop(domain.NewTargetProjectFailedTurnDecision(continuationActive, targetProjectErrorCode), output)
 	}
-
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	var payload stopEventPayload
-	if err := decoder.Decode(&payload); err != nil {
-		return StopInput{}, invalidStopEventError()
+	if !found {
+		return EncodeStop(domain.NewNoTargetProjectTurnDecision(), output)
 	}
-	var extra any
-	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
-		return StopInput{}, invalidStopEventError()
+	decision, err := hook.validator.Validate(ctx, domain.NewStopEvent(targetProject, continuationActive))
+	if err != nil {
+		// An error from the Agent Turn Validator means that ctx ended, so the agent may stop.
+		fmt.Fprintln(diagnostics, "CAF stopped before the validation ended")
+		return EncodeStop(domain.TurnDecision{}, output)
 	}
-	if payload.HookEventName != "Stop" || payload.WorkingDirectory == "" || payload.StopHookActive == nil {
-		return StopInput{}, invalidStopEventError()
-	}
-	return StopInput{WorkingDirectory: payload.WorkingDirectory, ContinuationActive: *payload.StopHookActive}, nil
+	return EncodeStop(decision, output)
 }
 
-// EncodeStop writes the Codex response for a TurnDecision.
-func EncodeStop(decision domain.TurnDecision, output io.Writer) error {
-	// [impl -> dsn~codex-stop-response~1]
-	response := stopResponse{}
-	switch decision.Action() {
-	case domain.ContinueTurn:
-		response.Decision = "block"
-		response.Reason = decision.Reason()
-	case domain.EndTurn:
-		response.SystemMessage = decision.Reason()
-	default:
-		return fmt.Errorf("unsupported turn action %q", decision.Action())
-	}
-	return json.NewEncoder(output).Encode(response)
-}
-
-// EncodeInvalidStop lets Codex stop and reports a safe error after an invalid Stop event.
-func EncodeInvalidStop(output io.Writer) error {
-	// [impl -> dsn~invalid-stop-event~1]
-	return json.NewEncoder(output).Encode(stopResponse{SystemMessage: invalidStopEventCode + ": CAF could not read a valid Stop event."})
-}
-
-func invalidStopEventError() error {
-	return exaerror.New(invalidStopEventCode).
-		Message("CAF could not read a valid Codex Stop event.").
-		Mitigation("Send one Codex Stop event JSON object with hook_event_name, cwd, and stop_hook_active.")
+func targetProjectError(cause error) error {
+	return exaerror.New(targetProjectErrorCode).
+		Message("CAF could not find the Target Project: {{cause|uq}}.").
+		Parameter("cause", cause).
+		Mitigation("Run CAF inside a Target Project that contains .caf.yaml.")
 }

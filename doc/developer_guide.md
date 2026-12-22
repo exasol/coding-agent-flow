@@ -41,7 +41,7 @@ Each domain has its own folder under `internal/`, for example `internal/oftvalid
 
 | Layer | Folder | Content | Example in `internal/oftvalidation/` |
 |---|---|---|---|
-| Domain | `domain/` | Domain classes and their rules | `OFTValidation`, `OFTSpecificationItemID` |
+| Domain | `domain/` | Domain classes and their rules | `OFTTrace`, `OFTValidation` |
 | Port | `application/port/` | Interfaces that the use cases call | `OFTTracer` |
 | Service | `application/service/` | One service per endpoint; several use cases can share it | `OFTTracingValidator` |
 | Adapter | `adapter/<technology>/` | Implementations of the ports | `adapter/openfasttrace/`: `OFTTracer` with OpenFastTrace |
@@ -78,7 +78,10 @@ The CLI receives the services of all domains from the root package. The test als
 
 ## Acceptance Tests
 
-Acceptance tests are Go integration tests. Each test writes a Target Project to a temporary directory, calls a use case through the public API, and checks the response. The Gherkin scenarios in `doc/requirements/scenarios/` describe the use cases, and OFT traces each scenario `@id` to the `[at -> ...]` marker of its test.
+Acceptance tests prove the Gherkin scenarios in `doc/requirements/scenarios/`. OFT traces each scenario `@id` to the `[at -> ...]` marker of its test. There are two kinds:
+
+* A use-case test is a Go integration test. It writes a Target Project to a temporary directory, calls the use case through the public API, and checks the response.
+* A domain-class test proves a business rule of one domain class, described in `doc/requirements/scenarios/<domain>/domain/<domain_class>.feature`. It calls the domain class in `internal/<domain>/domain/` directly, without services or adapters, because the public API doesn't expose the domain class.
 
 Run the acceptance tests with `go test ./test/acceptance/...`. CI runs every acceptance test and fails for a build constraint in `test/acceptance/`.
 
@@ -86,7 +89,8 @@ Run the acceptance tests with `go test ./test/acceptance/...`. CI runs every acc
 
 | File | Content |
 |---|---|
-| `test/acceptance/fixture.go` | Helpers for all domains |
+| `test/acceptance/global_fixture.go` | Scenario helpers for all domains |
+| `test/acceptance/target_project_fixture.go` | Target Project helpers for all domains |
 | `test/acceptance/<domain>/<domain>_fixture.go` | Helpers of one domain, for example `test/acceptance/oft-validation/oft_validation_fixture.go` |
 | `test/acceptance/<domain>/<requirement>/<use-case>/*_test.go` | The test files of one use case: file templates, checks, and one test function per scenario |
 | `test/acceptance/<domain>/domain/<class>_test.go` | The scenarios of one domain class |
@@ -103,52 +107,34 @@ Run the acceptance tests with `go test ./test/acceptance/...`. CI runs every acc
 
 ### Example
 
-The acceptance test of the use case OFT Requirements Detector is `test/acceptance/oft-validation/oft-requirements-detection/oft-requirements-detector/oft_requirements_detector_test.go`:
+The OFT Tracing Validator acceptance test in `test/acceptance/oft-validation/oft-tracing-validation/oft-tracing-validator/oft_tracing_validator_test.go` includes:
 
 ```go
-package oftrequirementsdetector
-
-const requirementTemplate = `
-OFT Requirement document
-========================
-
-%s
-`
-
-func requirementFiles(path, requirementID string) []acceptance.File {
-	return []acceptance.File{oftvalidation.File(path, requirementTemplate, requirementID)}
-}
-
-func expectRequirementFound(requirementID string, found bool) func(codingagentflow.OFTValidation) error {
-	return func(response codingagentflow.OFTValidation) error {
-		id, err := codingagentflow.ParseOFTSpecificationItemID(requirementID)
-		if err != nil {
-			return err
-		}
-		return acceptance.Expect(requirementID+" found", found, response.Contains(id))
-	}
-}
-
-// [at -> scn~oft-requirements-detector~1]
-func TestOFTRequirementsDetector(t *testing.T) {
+// [at -> scn~oft-tracing-validator_valid~2]
+func TestOFTTracingValidator_valid(t *testing.T) {
 	oftvalidation.Validate(t,
-		requirementFiles("doc/requirements/requirements.rst", "req~valid-doc-requirements-rst~1"),
-		expectRequirementFound("req~valid-doc-requirements-rst~1", true),
+		[]acceptance.File{
+			featureFile("feat~valid-fixture-feature~1"),
+			requirementFile("req~valid-fixture-requirement~1", "feat~valid-fixture-feature~1"),
+		},
+		expectResponse(`{"valid":true}`),
 	)
-
-	oftvalidation.Validate(t,
-		requirementFiles("requirements.txt", "req~invalid-root-text~1"),
-		expectRequirementFound("req~invalid-root-text~1", false),
-	)
-	// one Validate call per row of the Examples table
 }
 ```
 
 ### Adding an Acceptance Test
 
+For a use case:
+
 1. Add the scenario with its `@id` to the `scenarios.feature` of the use case in `doc/requirements/scenarios/`.
 2. Add a test function with the marker `// [at -> <scenario id>]` to a test file in the folder of the use case.
 3. Build the Target Project files with the helpers of the domain fixture, call the use case, and check the response with an `expect...` function.
+
+For a domain class:
+
+1. Add the scenario with its `@id` to `doc/requirements/scenarios/<domain>/domain/<domain_class>.feature`.
+2. Add one test case per row of its Examples table to `test/acceptance/<domain>/domain/<domain_class>_test.go`, each with the marker `// [at -> <scenario id>]`.
+3. Create the domain class, call the rule, and check the result.
 
 ### Failing Test
 

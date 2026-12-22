@@ -35,7 +35,7 @@ Rationale: The reason becomes the hook response and the agent prompt, and a `.ca
 
 `dsn~validation-command~1`
 
-`caf validate` resolves the working directory with the shared Target Project filesystem rules, finds the Target Project root from that directory, runs the Validation Runner, and writes the `ValidationReport`. A bad working directory fails with `E-CAF-17`. `caf validate --agent codex` runs the Agent Turn Validator as `dsn~stop-hook-call~1` describes. The command accepts no project path, validation selection, or tool option, and reports unknown commands, arguments, and agent values as usage errors.
+`caf validate` resolves the working directory with the shared Target Project filesystem rules, finds the Target Project root from that directory, runs the Validation Runner, and writes the `ValidationReport`. A bad working directory fails with `E-CAF-17`. `caf validate --agent codex` runs the Agent Turn Validator as `dsn~stop-hook-call~2` describes. The command accepts no project path, validation selection, or tool option, and reports unknown commands, arguments, and agent values as usage errors.
 
 CAF uses [Cobra](https://github.com/spf13/cobra) to define the command structure and parse command options. Project discovery, validation execution, JSON protocols, and exit-status handling remain in CAF's existing logic.
 
@@ -71,13 +71,13 @@ Needs: impl, utest, itest
 
 ## Stop Hook Call
 
-`dsn~stop-hook-call~1`
+`dsn~stop-hook-call~2`
 
 A Stop hook calls `caf validate --agent codex` once each time the agent is about to stop. CAF reads one Stop event from standard input, runs the Agent Turn Validator, writes one response to standard output, and exits with `0`. CAF keeps no state between calls: it reads everything it needs from the Stop event and the Target Project.
 
-When no `.caf.yaml` exists from the Stop event working directory to the filesystem root, CAF treats the hook as not applicable and returns `end_turn`. An existing but invalid `.caf.yaml` remains a validation failure.
+When no `.caf.yaml` exists from the Stop event working directory to the filesystem root, CAF treats the hook as not applicable and returns `end_turn` without reason. An existing but invalid `.caf.yaml` remains a validation failure. When `SIGINT` or `SIGTERM` interrupts the validation, CAF returns `end_turn` without reason. When the Target Project Finder fails, for example for a missing Start Directory, CAF decides as for a Validation Runner error with the code `E-CAF-14` and writes the cause to standard error.
 
-The Codex response contains only the safe error code of a Validation Runner error. The command writes the actionable, content-safe configuration error and mitigation to standard error.
+The Codex response contains only the safe error code of a Validation Runner error. The command writes the actionable, content-safe configuration error and mitigation to standard error. CAF discards the raw cause of a tool failure, such as OpenFastTrace output.
 
 Covers:
 
@@ -85,7 +85,7 @@ Covers:
 
 Needs: impl, utest, itest
 
-Rationale: A Stop hook is a separate process per call. State in files would need locking, cleanup, and a key per session, while the Stop event already says whether the turn continued.
+Rationale: A Stop hook is a separate process per call. State in files would need locking, cleanup, and a key per session, while the Stop event already says whether the turn continued. A user may install the Stop hook for all projects, so CAF validates only projects with `.caf.yaml`. A Continuation Request needs a Validation Report, so an interrupted CAF lets the agent stop. A Validation Runner error holds CAF text only, so standard error shows it to the user. Tool output can quote Target Project files, and hook output can reach logs.
 
 ## Codex Stop Hook Definition
 
@@ -114,7 +114,7 @@ Rationale: Codex runs the command in the session working directory and sends the
 
 Before changing the configuration, CAF verifies that the `caf` command is available on `PATH`, because the installed hook invokes `caf validate --agent codex`.
 
-When the configuration file is missing, CAF creates it with the Stop Hook definition and private permissions. When the file exists, CAF requires a regular file containing a valid JSON object and preserves its existing settings, hooks, and permissions. If the user configuration path is a symbolic link to a regular file, CAF atomically updates its target and preserves the link. Project scope rejects a configuration path or parent directory that resolves outside the Target Project. CAF rejects directories and other special files before reading them. CAF adds the versioned hook group to `hooks.Stop` only when no Stop command handler already invokes `caf validate --agent codex`.
+When the configuration file is missing, CAF creates it with the Stop Hook definition and private permissions. When the file exists, CAF requires a regular file containing a valid JSON object and preserves its existing settings, hooks, and permissions. A successful installation reformats the JSON and may reorder object keys; an already-installed hook leaves the file unchanged. If the user configuration path is a symbolic link to a regular file, CAF atomically updates its target and preserves the link. Project scope performs file operations through an opened Target Project root, so a changed `.codex` path cannot redirect the write outside that root. CAF rejects directories and other special files before reading them. CAF adds the versioned hook group to `hooks.Stop` only when no Stop command directly invokes CAF validation for Codex, including path-qualified `caf` executables and both `--agent codex` and `--agent=codex` forms.
 
 Successful installation and an already-installed hook both exit with status 0 and write a message to standard output. An unavailable `caf` command exits with status 2 and `E-CAF-18`. An invalid configuration or filesystem failure exits with status 2 and `E-CAF-19`. Other unsupported input and Target Project discovery failures also exit with status 2. Installation errors name the configuration file and the kind of problem without quoting its content. CAF performs no configuration write until command availability, path resolution, JSON parsing, and hook merging succeed.
 
