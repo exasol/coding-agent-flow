@@ -158,7 +158,7 @@ Use semantic versioning for the public Go module API:
 
 ## Releasing
 
-Create GitHub releases with [Release Droid](https://github.com/exasol/release-droid) and the generic language configuration. Go users consume the module by its Git tag, so there is no binary artifact to upload unless the project later introduces a CLI distribution.
+Create GitHub releases with [Release Droid](https://github.com/exasol/release-droid) and the generic language configuration. Go users consume the module by its Git tag. When Release Droid publishes the GitHub release, `.github/workflows/release-binaries.yml` builds the CAF CLI from that tag and attaches the supported archives and their SHA-256 checksums.
 
 Before each release:
 
@@ -176,6 +176,6 @@ Before each release:
    java -jar .../release-droid-*.jar -n coding-agent-flow --goal release --skipvalidation
    ```
 
-5. Verify that the created tag is the intended Go module version (for example, `v0.1.0`) and that the GitHub release text links to the matching change file.
+5. Verify that the created tag is the intended Go module version (for example, `v0.1.0`), the GitHub release text links to the matching change file, and all binary archives and the checksum file are attached.
 
-`release_config.yml` limits Release Droid to GitHub and the generic release mode. It intentionally does not publish assets.
+`release_config.yml` limits Release Droid to GitHub and the generic release mode. The release workflow publishes the binary assets separately so its build jobs can stay read-only and only the final upload job needs `contents: write`.
