@@ -20,7 +20,12 @@ validators:
   - oft-tracing-validator
 ```
 
-The initial supported validator identifier is `oft-tracing-validator`. The command runs the Validation Runner, so adding another Validator adapter does not add another validation command.
+The initial supported validator identifier is `oft-tracing-validator`. CAF currently supports these validators:
+
+- **OFT Tracing Validator** checks that the Target Project's requirements, features, implementation, and tests are traceable with [OpenFastTrace](https://github.com/itsallcode/openfasttrace). See [OpenFastTrace Setup](#openfasttrace-setup).
+- **Link Checker** checks links in the Target Project for broken destinations and anchors with [lychee](https://github.com/lycheeverse/lychee). See [Link Checker Setup](#link-checker-setup).
+
+The command runs the Validation Runner, so adding another Validator adapter does not add another validation command.
 
 ## Codex Stop Hook
 
@@ -60,17 +65,17 @@ Open `/hooks` in Codex to review and trust the installed hook. The hook uses the
 
 ## OFT Requirements Detection
 
-CAF delegates requirements detection to OpenFastTrace. Target Project contributors can define OFT Requirements in Markdown (`.md`) or reStructuredText (`.rst`) documents, including documents in the project root or `doc/requirements/`.
+CAF delegates requirements detection to [OpenFastTrace](https://github.com/itsallcode/openfasttrace). Target Project contributors can define OFT Requirements in Markdown (`.md`) or reStructuredText (`.rst`) documents, including documents in the project root or `doc/requirements/`.
 
 CAF recognizes the OFT Requirement items in those documents; the presence of a document alone is not a requirement.
 
 ## Link Checker Setup
 
-The Link Checker runs the lychee binary from `LYCHEE_BINARY`. Without it, CAF downloads the supported lychee version into the user cache directory on first use, for example `~/.cache/coding-agent-flow/lychee/`. CAF downloads lychee for Linux and macOS on amd64 and arm64; on other platforms, set `LYCHEE_BINARY`.
+The Link Checker checks links in the Target Project, including local files, anchors, and optionally external URLs. It runs the [lychee](https://github.com/lycheeverse/lychee) binary from `LYCHEE_BINARY`. Without it, CAF downloads the supported lychee version into the user cache directory on first use, for example `~/.cache/coding-agent-flow/lychee/`. CAF downloads lychee for Linux and macOS on amd64 and arm64; on other platforms, set `LYCHEE_BINARY`.
 
 ## OpenFastTrace Setup
 
-OFT validation needs Java on the `PATH` and runs the supported OpenFastTrace version, currently 4.11.0. CAF finds the JAR in this order:
+OFT validation needs Java on the `PATH` and runs the supported [OpenFastTrace](https://github.com/itsallcode/openfasttrace) version, currently 4.12.1. CAF finds the JAR in this order:
 
 1. `OPENFASTTRACE_JAR`: the path to a JAR. CAF requires `java -jar <JAR> help` to report the supported version. A missing file, another version, or an unrelated JAR fails with an error that names the variable.
 2. The local Maven repository: `~/.m2/repository/org/itsallcode/openfasttrace/openfasttrace/<version>/openfasttrace-<version>.jar`.
@@ -82,5 +87,5 @@ The automatic download runs this command, which also downloads the JAR ahead of 
 
 ```shell
 mvn --batch-mode org.apache.maven.plugins:maven-dependency-plugin:3.11.0:get -Dmaven.repo.local=$HOME/.m2/repository \
-    -Dartifact=org.itsallcode.openfasttrace:openfasttrace:4.11.0 -Dtransitive=false
+    -Dartifact=org.itsallcode.openfasttrace:openfasttrace:4.12.1 -Dtransitive=false
 ```
