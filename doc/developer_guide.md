@@ -32,7 +32,7 @@ Set up Java and OpenFastTrace as described in the [user guide](user_guide.md#ope
 
 ```shell
 go test ./...
-java -jar ~/.m2/repository/org/itsallcode/openfasttrace/openfasttrace/4.11.0/openfasttrace-4.11.0.jar trace doc internal test *.go
+java -jar ~/.m2/repository/org/itsallcode/openfasttrace/openfasttrace/4.12.1/openfasttrace-4.12.1.jar trace doc internal test *.go
 ```
 
 ## Code Structure
