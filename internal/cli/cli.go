@@ -167,12 +167,6 @@ func rejectPositionalArguments(command *cobra.Command, args []string) error {
 	return nil
 }
 
-// writeUsage prints every supported top-level CAF command.
-func writeUsage(output io.Writer) {
-	fmt.Fprintln(output, "Usage: caf validate [--agent codex]")
-	fmt.Fprintln(output, "       caf install hooks --agent codex [--scope user|project]")
-}
-
 func runCodex(ctx context.Context, stdin io.Reader, stdout io.Writer, stderr io.Writer, finder targetProjectFinder,
 	validator agentTurnValidator,
 ) int {

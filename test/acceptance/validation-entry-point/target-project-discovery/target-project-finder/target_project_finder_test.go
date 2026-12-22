@@ -26,5 +26,10 @@ func TestTargetProjectFinder_noTargetProject(t *testing.T) {
 
 // [at -> scn~target-project-finder_missing-start-directory~1]
 func TestTargetProjectFinder_missingStartDirectory(t *testing.T) {
-	validationentrypoint.FindFromMissingDirectory(t, validationentrypoint.ExpectStartDirectoryError)
+	validationentrypoint.FindFromMissingDirectory(t, validationentrypoint.ExpectStartDirectoryError("is missing"))
+}
+
+// [at -> scn~target-project-finder_unreadable-start-directory~1]
+func TestTargetProjectFinder_unreadableStartDirectory(t *testing.T) {
+	validationentrypoint.FindFromUnreadableDirectory(t, validationentrypoint.ExpectStartDirectoryError("is unreadable"))
 }

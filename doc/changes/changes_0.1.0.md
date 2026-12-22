@@ -26,6 +26,10 @@ Initial release of coding-agent-flow.
 * #62: Use Case Design: Agent Turn Validator
 * #74: Adopted Cobra for CLI routing and separated user documentation from developer documentation.
 
+## Bugfixes
+
+* #78: Reported an unreadable Start Directory as `E-CAF-17`.
+
 ## Refactoring
 
 * #58: Remove "OFT Requirements Detection" Requirement

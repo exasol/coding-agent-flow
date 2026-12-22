@@ -20,10 +20,11 @@ validators:
   - oft-tracing-validator
 ```
 
-The initial supported validator identifier is `oft-tracing-validator`. CAF currently supports these validators:
+The initial supported validator identifier is `oft-tracing-validator`. It is currently the only validator selectable in `.caf.yaml` and run by `caf validate`:
 
 - **OFT Tracing Validator** checks that the Target Project's requirements, features, implementation, and tests are traceable with [OpenFastTrace](https://github.com/itsallcode/openfasttrace). See [OpenFastTrace Setup](#openfasttrace-setup).
-- **Link Checker** checks links in the Target Project for broken destinations and anchors with [lychee](https://github.com/lycheeverse/lychee). See [Link Checker Setup](#link-checker-setup).
+
+CAF also provides a standalone Link Checker through its API. It checks links in the Target Project for broken destinations and anchors with [lychee](https://github.com/lycheeverse/lychee), but it cannot currently be selected in `.caf.yaml` or run by `caf validate`; see [Link Checker Setup](#link-checker-setup).
 
 The command runs the Validation Runner, so adding another Validator adapter does not add another validation command.
 

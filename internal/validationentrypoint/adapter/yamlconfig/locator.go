@@ -2,6 +2,7 @@ package yamlconfig
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -18,6 +19,7 @@ type Locator struct {
 	// boundary is the last directory that Locate searches. It is empty in production, so Locate searches up to the
 	// filesystem root. Tests set it to keep .caf.yaml files in ancestor directories of their fixture out of the search.
 	boundary string
+	lstat    func(string) (fs.FileInfo, error)
 }
 
 var _ port.TargetProjectLocator = Locator{}
@@ -30,12 +32,20 @@ func (locator Locator) Locate(start domain.StartDirectory) (global.TargetProject
 	if err != nil {
 		return global.TargetProject{}, false, startDirectoryError(err)
 	}
+	resolvedStart := directory
+	lstat := locator.lstat
+	if lstat == nil {
+		lstat = os.Lstat
+	}
 	for {
-		_, err := os.Lstat(filepath.Join(directory, FileName))
+		_, err := lstat(filepath.Join(directory, FileName))
 		if err == nil {
 			return global.NewTargetProject(directory), true, nil
 		}
-		if !os.IsNotExist(err) {
+		if errors.Is(err, fs.ErrPermission) && directory == resolvedStart {
+			return global.TargetProject{}, false, startDirectoryError(&filesystem.PathProblem{Path: start.Path(), Kind: "is unreadable"})
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
 			return global.TargetProject{}, false, err
 		}
 		parent := filepath.Dir(directory)
