@@ -20,8 +20,10 @@ Initial release of coding-agent-flow.
 * #59: Finding Target Project Path
 * #12: Added the compiled `caf validate` interface for CI and Codex Stop hooks, with automatic Target Project discovery.
 * #69: Use Case: Target Project Finder
-* #70: Added a versioned Codex Stop Hook definition for `caf validate --agent codex`.
+* #52: Use Case: OFT Tracing Validator – Tell Tracing Defects from OFT Errors
+* #70: Added a versioned Codex Stop Hook definition for `caf validate --agent codex` and manual configuration instructions.
 * #71: Added `caf install hooks --agent codex` with user and project scopes for safe, idempotent Codex Stop Hook installation.
+* #62: Use Case Design: Agent Turn Validator
 * #74: Adopted Cobra for CLI routing and separated user documentation from developer documentation.
 * #82: Added a deterministic check for the acceptance-test layout.
 * #91: Published versioned CAF CLI binaries and SHA-256 checksums with GitHub releases.
@@ -29,3 +31,7 @@ Initial release of coding-agent-flow.
 ## Bugfixes
 
 * #78: Reported an unreadable Start Directory as `E-CAF-17`.
+
+## Refactoring
+
+* #58: Remove "OFT Requirements Detection" Requirement

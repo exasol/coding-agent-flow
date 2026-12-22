@@ -2,37 +2,38 @@ package service
 
 import (
 	"context"
-	"github.com/exasol/coding-agent-flow/internal/global"
-	"reflect"
+	"errors"
 	"testing"
 
+	"github.com/exasol/coding-agent-flow/internal/global"
 	"github.com/exasol/coding-agent-flow/internal/oftvalidation/domain"
 )
 
-func TestOFTTracingValidatorReturnsTheTraceOfTheTargetProject(t *testing.T) {
-	targetProject := global.NewTargetProject("target-project")
-	expected := domain.NewOFTValidation(true, nil)
-	tracer := oftTracerStub{validation: expected}
-
-	validation, err := NewOFTTracingValidator(&tracer).Validate(context.Background(), targetProject)
-
-	if err != nil {
-		t.Fatalf("validate OFT tracing: %v", err)
-	}
-	if tracer.traced != targetProject {
-		t.Fatalf("expected target project %q, got %q", targetProject.Path(), tracer.traced.Path())
-	}
-	if !reflect.DeepEqual(validation, expected) {
-		t.Fatalf("expected validation %+v, got %+v", expected, validation)
-	}
-}
-
 type oftTracerStub struct {
-	traced     global.TargetProject
-	validation domain.OFTValidation
+	trace domain.OFTTrace
+	err   error
 }
 
-func (stub *oftTracerStub) Trace(_ context.Context, targetProject global.TargetProject) (domain.OFTValidation, error) {
-	stub.traced = targetProject
-	return stub.validation, nil
+func (stub *oftTracerStub) Trace(context.Context, global.TargetProject) (domain.OFTTrace, error) {
+	return stub.trace, stub.err
+}
+
+// [utest -> req~oft-tracing-validation~2]
+// [utest -> dsn~oft-tracing-validator~1]
+func TestOFTTracingValidatorReturnsTheOFTValidationOfTheTrace(t *testing.T) {
+	validation, err := NewOFTTracingValidator(&oftTracerStub{trace: domain.NewOFTTrace(domain.OFTSuccess)}).Validate(context.Background(), global.NewTargetProject("target-project"))
+
+	if err != nil || !validation.Valid() {
+		t.Fatalf("got valid %t, %v, want valid true", validation.Valid(), err)
+	}
+}
+
+func TestOFTTracingValidatorReturnsTheTracerError(t *testing.T) {
+	cause := errors.New("OFT failed")
+
+	_, err := NewOFTTracingValidator(&oftTracerStub{err: cause}).Validate(context.Background(), global.NewTargetProject("target-project"))
+
+	if !errors.Is(err, cause) {
+		t.Fatalf("expected %v, got %v", cause, err)
+	}
 }
