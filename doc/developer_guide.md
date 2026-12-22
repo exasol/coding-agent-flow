@@ -92,8 +92,35 @@ Run the acceptance tests with `go test ./test/acceptance/...`. CI runs every acc
 | `test/acceptance/global_fixture.go` | Scenario helpers for all domains |
 | `test/acceptance/target_project_fixture.go` | Target Project helpers for all domains |
 | `test/acceptance/<domain>/<domain>_fixture.go` | Helpers of one domain, for example `test/acceptance/oft-validation/oft_validation_fixture.go` |
-| `test/acceptance/<domain>/<requirement>/<use-case>/*_test.go` | Acceptance test scenarios of one use case |
-| `test/acceptance/<domain>/domain/<domain_class>_test.go` | Acceptance test scenarios of one domain class |
+| `test/acceptance/<domain>/<requirement>/<use-case>/*_test.go` | The test files of one use case: file templates, checks, and one test function per scenario |
+| `test/acceptance/<domain>/domain/<class>_test.go` | The scenarios of one domain class |
+| `test/acceptance/global/<name>_test.go` | The scenarios of one global domain class |
+
+`test/acceptance/layout_test.go` checks that every `[at -> ...]` marker follows this structure.
+
+| Helper | Purpose |
+|---|---|
+| `acceptance.Run(t, files, given, when, then)` | Builds the input from the files with `given`, calls the use case with `when`, and checks the response with `then` |
+| `acceptance.Expect(name, expected, actual)` | Returns an error that names the mismatch, for example `valid: got true, want false` |
+| `oftvalidation.File(path, template, parameters...)` | Creates a Target Project file from a template filled with `fmt.Sprintf` |
+| `oftvalidation.Validate(t, files, then)` | Runs the OFT Tracing Validator on a Target Project with the files |
+
+### Example
+
+The OFT Tracing Validator acceptance test in `test/acceptance/oft-validation/oft-tracing-validation/oft-tracing-validator/oft_tracing_validator_test.go` includes:
+
+```go
+// [at -> scn~oft-tracing-validator_valid~2]
+func TestOFTTracingValidator_valid(t *testing.T) {
+	oftvalidation.Validate(t,
+		[]acceptance.File{
+			featureFile("feat~valid-fixture-feature~1"),
+			requirementFile("req~valid-fixture-requirement~1", "feat~valid-fixture-feature~1"),
+		},
+		expectResponse(`{"valid":true}`),
+	)
+}
+```
 
 ### Adding an Acceptance Test
 
