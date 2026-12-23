@@ -1,5 +1,10 @@
 package domain
 
+import (
+	"cmp"
+	"slices"
+)
+
 // OFTResult is the verdict that OFT reports for a trace.
 type OFTResult string
 
@@ -10,22 +15,33 @@ const (
 	OFTFailure OFTResult = "failure"
 )
 
-// OFTTrace is what OFT reports for a Target Project: its verdict.
+// OFTTrace is what OFT reports for a Target Project: its verdict and its OFT Specification Items.
 type OFTTrace struct {
 	result OFTResult
+	items  []OFTSpecificationItem
 }
 
-func NewOFTTrace(result OFTResult) OFTTrace {
-	return OFTTrace{result: result}
+// NewOFTTrace orders the items by source location.
+func NewOFTTrace(result OFTResult, items ...OFTSpecificationItem) OFTTrace {
+	sorted := slices.Clone(items)
+	slices.SortStableFunc(sorted, func(a, b OFTSpecificationItem) int {
+		return cmp.Or(compareLocations(a.location, b.location), cmp.Compare(a.id, b.id))
+	})
+	return OFTTrace{result: result, items: sorted}
 }
 
 func (trace OFTTrace) Result() OFTResult {
 	return trace.result
 }
 
+func (trace OFTTrace) Items() []OFTSpecificationItem {
+	return trace.items
+}
+
 // Validation translates the verdict of OFT into the OFT Validation: tracing is valid when OFT finds no tracing defect.
+// The OFT Validation also reports the items and their OFT Tracing Defects.
 func (trace OFTTrace) Validation() OFTValidation {
 	// [impl -> req~oft-tracing-validation~2]
 	// [impl -> dsn~oft-tracing-validator~1]
-	return NewOFTValidation(trace.result == OFTSuccess)
+	return OFTValidation{valid: trace.result == OFTSuccess, items: trace.items, defects: tracingDefects(trace.items)}
 }

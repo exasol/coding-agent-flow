@@ -52,11 +52,21 @@ func requirementFile(requirementID, featureID string) acceptance.File {
 	return oftvalidation.File("requirements.md", requirementTemplate, requirementID, featureID)
 }
 
-// expectResponse checks the JSON form of the OFT Validation response.
+// expectResponse checks the field valid in the JSON form of the OFT Validation response. The OFT Tracing Defect
+// Reporter checks the OFT Specification Items and the OFT Tracing Defects.
 func expectResponse(want string) func(codingagentflow.OFTValidation) error {
 	return func(response codingagentflow.OFTValidation) error {
 		output, err := json.Marshal(response)
 		if err != nil {
+			return err
+		}
+		var valid struct {
+			Valid bool `json:"valid"`
+		}
+		if err := json.Unmarshal(output, &valid); err != nil {
+			return err
+		}
+		if output, err = json.Marshal(valid); err != nil {
 			return err
 		}
 		if string(output) != want {

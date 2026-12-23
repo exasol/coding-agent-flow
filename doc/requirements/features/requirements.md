@@ -28,6 +28,20 @@ Needs: dsn, scn, impl
 
 Rationale: The caller tells a failed check from invalid tracing, so a broken check never passes as valid tracing.
 
+## OFT Tracing Defect Reporting
+
+`req~oft-tracing-defect-reporting~1`
+
+CAF reports the source file, source line, and OFT Coverage of each OFT Specification Item in the `OFTValidation` response. For invalid tracing, CAF reports each OFT Tracing Defect with its OFT Specification Item, source file, source line, and kind: `uncovered`, `orphaned`, `outdated`, `predated`, or `unwanted`.
+
+Covers:
+
+- `feat~oft-validation~1`
+
+Needs: scn, impl, utest
+
+Rationale: The caller fixes each tracing defect at its source location.
+
 ## Link Validation
 
 `req~link-validation~1`
