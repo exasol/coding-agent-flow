@@ -59,15 +59,15 @@ func stopHookInstallationLocation(scope string, getwd func() (string, error), fi
 	case "project":
 		workingDirectory, err := getwd()
 		if err != nil {
-			return stopHookLocation{}, targetProjectError(fmt.Errorf("determine working directory: %w", err))
+			return stopHookLocation{}, finder.TargetProjectError(fmt.Errorf("determine working directory: %w", err))
 		}
 
 		targetProject, found, err := finder.Find(domain.NewStartDirectory(workingDirectory))
 		if err != nil {
-			return stopHookLocation{}, targetProjectError(err)
+			return stopHookLocation{}, err
 		}
 		if !found {
-			return stopHookLocation{}, targetProjectError(errProjectNotConfigured)
+			return stopHookLocation{}, finder.TargetProjectError(errProjectNotConfigured)
 		}
 		return stopHookLocation{
 			configurationPath: codex.ProjectStopHookConfigurationPath(targetProject),

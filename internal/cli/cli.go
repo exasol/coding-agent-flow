@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 
-	exaerror "github.com/exasol/error-reporting-go"
 	"github.com/spf13/cobra"
 
 	"github.com/exasol/coding-agent-flow/internal/global"
@@ -17,10 +16,9 @@ import (
 )
 
 const (
-	exitSuccess            = 0
-	exitFinding            = 1
-	exitToolFailure        = 2
-	targetProjectErrorCode = "E-CAF-14"
+	exitSuccess     = 0
+	exitFinding     = 1
+	exitToolFailure = 2
 )
 
 var errProjectNotConfigured = errors.New("no .caf.yaml found from the working directory to the filesystem root")
@@ -31,6 +29,7 @@ type validationRunner interface {
 
 type targetProjectFinder interface {
 	Find(start domain.StartDirectory) (global.TargetProject, bool, error)
+	TargetProjectError(cause error) error
 }
 
 type agentTurnValidator interface {
@@ -182,16 +181,16 @@ func runCI(ctx context.Context, stdout io.Writer, stderr io.Writer, getwd func()
 ) int {
 	workingDirectory, err := getwd()
 	if err != nil {
-		fmt.Fprintln(stderr, targetProjectError(err))
+		fmt.Fprintln(stderr, finder.TargetProjectError(err))
 		return exitToolFailure
 	}
 	targetProject, found, err := finder.Find(domain.NewStartDirectory(workingDirectory))
 	if err != nil {
-		fmt.Fprintln(stderr, targetProjectError(err))
+		fmt.Fprintln(stderr, err)
 		return exitToolFailure
 	}
 	if !found {
-		fmt.Fprintln(stderr, targetProjectError(errProjectNotConfigured))
+		fmt.Fprintln(stderr, finder.TargetProjectError(errProjectNotConfigured))
 		return exitToolFailure
 	}
 	report, err := runner.Run(ctx, targetProject)
@@ -217,11 +216,4 @@ func writeCIReport(report domain.ValidationReport, stdout io.Writer, stderr io.W
 	default:
 		return exitToolFailure
 	}
-}
-
-func targetProjectError(cause error) error {
-	return exaerror.New(targetProjectErrorCode).
-		Message("CAF could not find the Target Project: {{cause|uq}}.").
-		Parameter("cause", cause).
-		Mitigation("Run CAF inside a Target Project that contains .caf.yaml.")
 }

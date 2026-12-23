@@ -24,7 +24,7 @@ func validateTurn(t *testing.T, ctx context.Context, reader fakeReader, continua
 	return NewAgentTurnValidator(runner).Validate(ctx, domain.NewStopEvent(global.NewTargetProject("project"), continuationActive))
 }
 
-// [utest -> req~agent-turn-validation~1]
+// [utest -> req~agent-turn-validation~2]
 // [utest -> req~agent-continuation-limit~1]
 // [utest -> dsn~continuation-limit~1]
 func TestAgentTurnValidatorNamesTheErrorCodeOfAValidationRunnerError(t *testing.T) {
@@ -79,7 +79,7 @@ func TestAgentTurnValidatorRecordsOnlyTheValidationRunnerError(t *testing.T) {
 	}
 }
 
-// [utest -> req~agent-turn-validation~1]
+// [utest -> req~agent-turn-validation~2]
 func TestAgentTurnValidatorContinuesOnAnErrorWithoutCode(t *testing.T) {
 	decision, err := validateTurn(t, context.Background(), fakeReader{err: errors.New("broken")}, false)
 

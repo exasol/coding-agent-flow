@@ -12,6 +12,9 @@ const MaximumReasonSize = 1 << 10
 // unknownValidation stands for a Validation Name that no validator of CAF has, such as a name from .caf.yaml.
 const unknownValidation = "unknown validation"
 
+// TargetProjectErrorCode is the error code of a failed Target Project search.
+const TargetProjectErrorCode = "E-CAF-14"
+
 // omissionReserve is room for the line that counts the results left out of the reason.
 const omissionReserve = len("\n- and 1000000 more results")
 
@@ -35,7 +38,7 @@ type TurnDecision struct {
 // continue it. The reason becomes the agent prompt, so it lists each finding and tool_failure result by its status and
 // code, names only the knownValidations, and stays within MaximumReasonSize.
 func NewTurnDecision(event StopEvent, report ValidationReport, knownValidations []string) TurnDecision {
-	// [impl -> req~agent-turn-validation~1]
+	// [impl -> req~agent-turn-validation~2]
 	var problems []string
 	for _, result := range report.Results() {
 		if status := result.Status(); status == Finding || status == ToolFailure {
@@ -72,13 +75,17 @@ func limitedReason(problems []string) string {
 // NewFailedTurnDecision decides on a Validation Runner error with the given error code, such as E-CAF-5: it continues the
 // turn, and the reason names the code.
 func NewFailedTurnDecision(event StopEvent, errorCode string) TurnDecision {
-	return NewTargetProjectFailedTurnDecision(event.ContinuationActive(), errorCode)
+	return failedTurnDecision(event.ContinuationActive(), errorCode)
 }
 
-// Decides on an error before CAF knows the Target Project, such as a failed Target Project search, in the same way as a
-// Validation Runner error. continuationActive comes from the Stop Hook.
-func NewTargetProjectFailedTurnDecision(continuationActive bool, errorCode string) TurnDecision {
-	// [impl -> req~agent-turn-validation~1]
+// Decides on a failed Target Project search in the same way as a Validation Runner error with TargetProjectErrorCode.
+// continuationActive comes from the Stop Hook.
+func NewTargetProjectFailedTurnDecision(continuationActive bool) TurnDecision {
+	return failedTurnDecision(continuationActive, TargetProjectErrorCode)
+}
+
+func failedTurnDecision(continuationActive bool, errorCode string) TurnDecision {
+	// [impl -> req~agent-turn-validation~2]
 	reason := "CAF could not run the validations."
 	if errorCode != "" {
 		reason = "CAF could not run the validations: " + errorCode + "."
