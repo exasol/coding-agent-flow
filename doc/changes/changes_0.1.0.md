@@ -29,6 +29,7 @@ Initial release of coding-agent-flow.
 ## Bugfixes
 
 * #78: Reported an unreadable Start Directory as `E-CAF-17`.
+* #80: Aligned the Agent Turn Validator use case, stop rules, and `E-CAF-14` with the behaviour of `caf validate --agent codex`.
 
 ## Refactoring
 

@@ -157,6 +157,19 @@ func FindFromMissingDirectory(t *testing.T, then func(FailedSearch) error) {
 	acceptance.Run(t, nil, given, find, then)
 }
 
+// FindFromStartDirectory runs the Target Project Finder from the Start Directory that start returns.
+func FindFromStartDirectory(t *testing.T, start func(*testing.T) string, then func(FailedSearch) error) {
+	t.Helper()
+	given := func(t *testing.T, _ []acceptance.File) codingagentflow.StartDirectory {
+		return codingagentflow.NewStartDirectory(start(t))
+	}
+	find := func(_ context.Context, start codingagentflow.StartDirectory) (FailedSearch, error) {
+		_, _, err := codingagentflow.NewTargetProjectFinder().Find(start)
+		return FailedSearch{Start: start.Path(), Err: err}, nil
+	}
+	acceptance.Run(t, nil, given, find, then)
+}
+
 // FindFromUnreadableDirectory runs the Target Project Finder from a directory without access permissions.
 func FindFromUnreadableDirectory(t *testing.T, then func(FailedSearch) error) {
 	t.Helper()
