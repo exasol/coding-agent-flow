@@ -14,6 +14,7 @@ func uncoveredItem(id string, uncovered ...string) OFTSpecificationItem {
 }
 
 // [utest -> req~oft-tracing-defect-reporting~1]
+// [utest -> dsn~oft-tracing-defect-reporter~1]
 func TestTracingDefects(t *testing.T) {
 	for name, test := range map[string]struct {
 		items []OFTSpecificationItem
@@ -58,6 +59,15 @@ func TestTracingDefects(t *testing.T) {
 		if !slices.EqualFunc(got, test.want, equalDefects) {
 			t.Errorf("%s: got %+v, want %+v", name, got, test.want)
 		}
+	}
+}
+
+// [utest -> dsn~oft-tracing-defect-reporter~1]
+func TestTracingDefectsAreEmptyForTheOFTResultSuccess(t *testing.T) {
+	trace := NewOFTTrace(OFTSuccess, item("req~rejected~1", "requirements.md", 4, []string{"feat~missing~1"}))
+
+	if defects := trace.Validation().TracingDefects(); len(defects) != 0 {
+		t.Errorf("got %+v, want none", defects)
 	}
 }
 

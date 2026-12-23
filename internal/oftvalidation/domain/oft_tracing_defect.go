@@ -58,6 +58,7 @@ func (defect OFTTracingDefect) UncoveredArtifactTypes() []string {
 // tracingDefects derives the OFT Tracing Defects of the items, ordered by source location.
 func tracingDefects(items []OFTSpecificationItem) []OFTTracingDefect {
 	// [impl -> req~oft-tracing-defect-reporting~1]
+	// [impl -> dsn~oft-tracing-defect-reporter~1]
 	byID := make(map[string]OFTSpecificationItem, len(items))
 	revisions := make(map[string][]int, len(items))
 	for _, item := range items {

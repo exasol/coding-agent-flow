@@ -107,6 +107,7 @@ const locatedReport = `<specdocument>
 </specdocument>`
 
 // [utest -> req~oft-tracing-defect-reporting~1]
+// [utest -> dsn~oft-tracing-defect-reporter~1]
 func TestReadASpecReportReadsTheSourceLocationAndCoverage(t *testing.T) {
 	trace, err := readASpecReport([]byte(locatedReport), domain.OFTFailure, root)
 	if err != nil {

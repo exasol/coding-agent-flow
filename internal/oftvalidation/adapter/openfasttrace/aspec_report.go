@@ -55,6 +55,7 @@ func itemID(docType, id, version string) string {
 // root.
 func (report aspecReport) items(root string) []domain.OFTSpecificationItem {
 	// [impl -> req~oft-tracing-defect-reporting~1]
+	// [impl -> dsn~oft-tracing-defect-reporter~1]
 	var items []domain.OFTSpecificationItem
 	for _, collection := range report.Collections {
 		for _, item := range collection.Items {

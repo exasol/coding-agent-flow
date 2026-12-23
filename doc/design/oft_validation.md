@@ -21,9 +21,34 @@ java -jar <OpenFastTrace JAR> trace --output-format aspec <target project>
 
 OpenFastTrace exits with `1` both for tracing defects and for its own errors. The adapter tells them apart by the ASpec report: exit code `1` with a complete report means tracing defects, and exit code `1` without one is an error. A complete report is well-formed XML with the root element `specdocument` that lists at least one specification item with an ID, because each tracing defect belongs to an item. For exit code `0` the report can list no items, as for a Target Project without specification items. Exit code `0` means valid tracing, and any other exit code is an error.
 
-The port returns the verdict as the domain class `OFTTrace` with its `OFTResult`: `success` for exit code `0`, `failure` for tracing defects. `OFTTrace` translates the verdict into the OFT Validation: tracing is valid exactly when the `OFTResult` is `success`.
+The port returns the verdict as the domain class `OFTTrace` with its `OFTResult`, `success` for exit code `0` and `failure` for tracing defects, and with the OFT Specification Items of the report. `OFTTrace` translates the verdict into the OFT Validation: tracing is valid exactly when the `OFTResult` is `success`.
 
 Rationale: OpenFastTrace knows all its tracing rules, such as item status and forwarding, so CAF doesn't repeat them.
+
+## OFT Tracing Defect Reporter
+
+`dsn~oft-tracing-defect-reporter~1`
+
+The adapter reads each OFT Specification Item of the ASpec report with its `sourcefile`, `sourceline`, needed, covered, and uncovered OFT Artifact Types, its outgoing coverage links (`covering`), and the items that cover it with their `coveringStatus`. It makes `sourcefile` relative to the Target Project and keeps a file outside the Target Project as OFT reports it.
+
+For the OFT Result `failure`, `OFTTrace` derives the OFT Tracing Defects from these items:
+
+| Kind | Rule |
+| --- | --- |
+| `uncovered` | The item has uncovered OFT Artifact Types. |
+| `orphaned` | An outgoing coverage link targets an ID that no item has. |
+| `outdated`, `predated` | An orphaned link targets an older or newer revision of an existing item; the target is the existing revision. |
+| `unwanted` | A covering item has the `coveringStatus` `UNEXPECTED`. |
+
+For the OFT Result `success`, the OFT Validation lists no OFT Tracing Defects. Defects are sorted by source file, line, item, kind, and target.
+
+Covers:
+
+- `req~oft-tracing-defect-reporting~1`
+
+Needs: impl, utest
+
+Rationale: OFT decides whether tracing is valid, and the ASpec report holds no defect list. CAF reads the defects from the coverage of the report and reports them only when OFT finds tracing defects, so the defects never contradict the verdict, for example for the links of a `rejected` item that OFT ignores.
 
 ## OpenFastTrace Output Limits
 
