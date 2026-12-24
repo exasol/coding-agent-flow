@@ -103,7 +103,7 @@ func TestHandleReportsTheTargetProjectFinderError(t *testing.T) {
 		false: `{"decision":"block","reason":"CAF could not run the validations: E-CAF-14."}`,
 		true:  `{"systemMessage":"CAF could not run the validations: E-CAF-14."}`,
 	} {
-		finder := &fakeFinder{err: exaerror.New("E-CAF-17").Message("The Start Directory is missing.")}
+		finder := &fakeFinder{err: exaerror.New("E-CAF-14").Message("CAF could not find the Target Project: E-CAF-17: The Start Directory is missing.")}
 		validator := &fakeValidator{}
 
 		stdout, stderr, err := handle(t, finder, validator, stopEvent("/missing", continuationActive))

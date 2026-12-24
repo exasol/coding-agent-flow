@@ -261,7 +261,7 @@ func TestRunInstallCodexHooksReportsMissingTargetProject(t *testing.T) {
 	if exit != exitToolFailure || stdout.String() != "" {
 		t.Fatalf("got exit %d and stdout %q", exit, stdout.String())
 	}
-	if !strings.Contains(stderr.String(), targetProjectErrorCode) {
+	if !strings.Contains(stderr.String(), "E-CAF-14") {
 		t.Fatalf("unexpected stderr: %q", stderr.String())
 	}
 }
@@ -309,7 +309,7 @@ func TestRunInstallCodexHooksReportsWorkingDirectoryError(t *testing.T) {
 	if exit != exitToolFailure || stdout.String() != "" {
 		t.Fatalf("got exit %d and stdout %q", exit, stdout.String())
 	}
-	if !strings.Contains(stderr.String(), targetProjectErrorCode) || !strings.Contains(stderr.String(), workingDirectoryError.Error()) {
+	if !strings.Contains(stderr.String(), "E-CAF-14") || !strings.Contains(stderr.String(), workingDirectoryError.Error()) {
 		t.Fatalf("unexpected stderr: %q", stderr.String())
 	}
 }

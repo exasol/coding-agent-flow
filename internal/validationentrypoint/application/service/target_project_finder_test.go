@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/exasol/coding-agent-flow/internal/global"
@@ -40,12 +41,10 @@ func TestTargetProjectFinderReportsAMissingTargetProject(t *testing.T) {
 	}
 }
 
-func TestTargetProjectFinderPassesTheLocatorError(t *testing.T) {
-	cause := errors.New("unreadable")
+func TestTargetProjectFinderReturnsTheLocatorErrorWithItsCode(t *testing.T) {
+	_, found, err := NewTargetProjectFinder(&fakeLocator{err: errors.New("unreadable")}).Find(domain.NewStartDirectory("/directory"))
 
-	_, found, err := NewTargetProjectFinder(&fakeLocator{err: cause}).Find(domain.NewStartDirectory("/directory"))
-
-	if !errors.Is(err, cause) || found {
-		t.Fatalf("got %t, %v, want %v", found, err, cause)
+	if err == nil || found || !strings.HasPrefix(err.Error(), "E-CAF-14") || !strings.Contains(err.Error(), "unreadable") {
+		t.Fatalf("got %t, %v, want E-CAF-14 with the cause", found, err)
 	}
 }

@@ -26,7 +26,11 @@ A coding agent runs its Stop Hook when it is about to end its turn, and the Stop
 | --- | --- |
 | Overall Result `pass` or `not_applicable` | `end_turn` |
 | Overall Result `finding` or `tool_failure` | `continue_turn`, reason names each such result |
-| Validation Runner error, such as a missing `.caf.yaml` | `continue_turn`, reason names the `E-CAF-n` code |
+| Validation Runner error, such as an invalid `.caf.yaml` | `continue_turn`, reason names the `E-CAF-n` code |
+| Target Project Finder error, such as a missing Start Directory | `continue_turn`, reason names `E-CAF-14` |
+| No `.caf.yaml` from the Start Directory to the filesystem root | `end_turn` without reason |
+| CAF interrupted, for example by `SIGINT` or `SIGTERM`, before the validation ends | `end_turn` without reason |
+| Invalid Stop Event | `end_turn`, reason names the `E-CAF-n` code |
 
 The reason becomes the prompt of the coding agent, so it holds only CAF text: the status and the code of each `finding` and `tool_failure` result, and its Validation Name when a CAF validator has this name, otherwise `unknown validation`.
 

@@ -5,13 +5,9 @@ import (
 	"fmt"
 	"io"
 
-	exaerror "github.com/exasol/error-reporting-go"
-
 	"github.com/exasol/coding-agent-flow/internal/global"
 	"github.com/exasol/coding-agent-flow/internal/validationentrypoint/domain"
 )
-
-const targetProjectErrorCode = "E-CAF-14"
 
 type turnValidator interface {
 	Validate(context.Context, domain.StopEvent) (domain.TurnDecision, error)
@@ -43,8 +39,8 @@ func (hook StopHook) Handle(ctx context.Context, input io.Reader, output io.Writ
 	}
 	targetProject, found, err := hook.finder.Find(start)
 	if err != nil {
-		fmt.Fprintln(diagnostics, targetProjectError(err))
-		return EncodeStop(domain.NewTargetProjectFailedTurnDecision(continuationActive, targetProjectErrorCode), output)
+		fmt.Fprintln(diagnostics, err)
+		return EncodeStop(domain.NewTargetProjectFailedTurnDecision(continuationActive), output)
 	}
 	if !found {
 		return EncodeStop(domain.NewNoTargetProjectTurnDecision(), output)
@@ -56,11 +52,4 @@ func (hook StopHook) Handle(ctx context.Context, input io.Reader, output io.Writ
 		return EncodeStop(domain.TurnDecision{}, output)
 	}
 	return EncodeStop(decision, output)
-}
-
-func targetProjectError(cause error) error {
-	return exaerror.New(targetProjectErrorCode).
-		Message("CAF could not find the Target Project: {{cause|uq}}.").
-		Parameter("cause", cause).
-		Mitigation("Run CAF inside a Target Project that contains .caf.yaml.")
 }

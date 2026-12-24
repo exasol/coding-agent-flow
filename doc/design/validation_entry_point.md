@@ -25,7 +25,7 @@ Rationale: `.caf.yaml` belongs to the Target Project, so CAF treats it as untrus
 
 Covers:
 
-- `req~agent-turn-validation~1`
+- `req~agent-turn-validation~2`
 
 Needs: impl, utest
 
@@ -75,13 +75,13 @@ Needs: impl, utest, itest
 
 A Stop hook calls `caf validate --agent codex` once each time the agent is about to stop. CAF reads one Stop event from standard input, runs the Agent Turn Validator, writes one response to standard output, and exits with `0`. CAF keeps no state between calls: it reads everything it needs from the Stop event and the Target Project.
 
-When no `.caf.yaml` exists from the Stop event working directory to the filesystem root, CAF treats the hook as not applicable and returns `end_turn` without reason. An existing but invalid `.caf.yaml` remains a validation failure. When `SIGINT` or `SIGTERM` interrupts the validation, CAF returns `end_turn` without reason. When the Target Project Finder fails, for example for a missing Start Directory, CAF decides as for a Validation Runner error with the code `E-CAF-14` and writes the cause to standard error.
+When no `.caf.yaml` exists from the Stop event working directory to the filesystem root, CAF treats the hook as not applicable and returns `end_turn` without reason. An existing but invalid `.caf.yaml` remains a validation failure. When `SIGINT` or `SIGTERM` interrupts the validation, CAF returns `end_turn` without reason. When the Target Project Finder fails, for example for a missing Start Directory, it returns `E-CAF-14` with the cause; CAF decides as for a Validation Runner error with this code and writes the error to standard error.
 
 The Codex response contains only the safe error code of a Validation Runner error. The command writes the actionable, content-safe configuration error and mitigation to standard error. CAF discards the raw cause of a tool failure, such as OpenFastTrace output.
 
 Covers:
 
-- `req~agent-turn-validation~1`
+- `req~agent-turn-validation~2`
 
 Needs: impl, utest, itest
 
@@ -95,7 +95,7 @@ CAF provides a version-controlled Codex Stop Hook definition with one synchronou
 
 Covers:
 
-- `req~agent-turn-validation~1`
+- `req~agent-turn-validation~2`
 
 Needs: impl, utest
 
@@ -145,11 +145,11 @@ The Target Project Finder then finds the Target Project from the Start Directory
 
 Covers:
 
-- `req~agent-turn-validation~1`
+- `req~agent-turn-validation~2`
 
 Needs: impl, utest, itest
 
-Rationale: CAF validates the Target Project, not the conversation. Ignoring unknown fields keeps CAF working when Codex adds fields.
+Rationale: CAF validates the Target Project, not the conversation, so it reads neither the transcript nor the last assistant message. Ignoring unknown fields keeps CAF working when Codex adds fields.
 
 ## Codex Stop Response
 
@@ -167,11 +167,11 @@ Standard output holds only this JSON. Diagnostics go to standard error.
 
 Covers:
 
-- `req~agent-turn-validation~1`
+- `req~agent-turn-validation~2`
 
 Needs: impl, utest, itest
 
-Rationale: Codex uses the reason of a block decision as the agent's next prompt. `systemMessage` shows remaining problems when the agent stops with them.
+Rationale: Codex uses the reason of a block decision as the agent's next prompt. `systemMessage` shows remaining problems when the agent stops with them. CAF doesn't use exit code `2`, because Codex treats it as a continuation request too.
 
 ## Continuation Limit
 
@@ -195,7 +195,7 @@ When CAF cannot read a valid Stop event, such as invalid JSON, more than 1 MiB, 
 
 Covers:
 
-- `req~agent-continuation-limit~1`
+- `req~agent-turn-validation~2`
 
 Needs: impl, utest, itest
 

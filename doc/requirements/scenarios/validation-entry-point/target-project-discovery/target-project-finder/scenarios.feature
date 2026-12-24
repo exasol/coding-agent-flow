@@ -43,3 +43,19 @@ Feature: Target Project Finder
     Given the caller starts CAF in an unreadable directory
     When the caller finds the Target Project
     Then the Target Project Finder returns `E-CAF-17` with the Start Directory and `is unreadable`
+
+  @id:scn~target-project-finder_empty-start-directory~1
+  # Covers: req~start-directory-error~1
+  # Needs: at
+  Scenario: Report an empty Start Directory
+    Given the caller starts CAF in a Start Directory with an empty path
+    When the caller finds the Target Project
+    Then the Target Project Finder returns `E-CAF-17` with the Start Directory and `is empty`
+
+  @id:scn~target-project-finder_start-directory-no-directory~1
+  # Covers: req~start-directory-error~1
+  # Needs: at
+  Scenario: Report a Start Directory that is no directory
+    Given the caller starts CAF in a Start Directory that is a regular file
+    When the caller finds the Target Project
+    Then the Target Project Finder returns `E-CAF-17` with the Start Directory and `is no directory`

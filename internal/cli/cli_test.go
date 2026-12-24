@@ -37,6 +37,11 @@ func (finder *fakeTargetProjectFinder) Find(start domain.StartDirectory) (global
 	return global.NewTargetProject(finder.root), finder.found, finder.err
 }
 
+// TargetProjectError adds the code E-CAF-14 to the cause, like the Target Project Finder.
+func (*fakeTargetProjectFinder) TargetProjectError(cause error) error {
+	return exaerror.New("E-CAF-14").Message("{{cause|uq}}").Parameter("cause", cause)
+}
+
 // projectFinder finds the Target Project root from every directory.
 func projectFinder() *fakeTargetProjectFinder {
 	return &fakeTargetProjectFinder{root: "/project", found: true}
@@ -94,7 +99,7 @@ func TestRunCIReportsConfigurationAndDiscoveryErrorsOnStandardError(t *testing.T
 		runner *fakeValidationRunner
 		code   string
 	}{
-		"missing configuration": {&fakeTargetProjectFinder{}, &fakeValidationRunner{}, targetProjectErrorCode},
+		"missing configuration": {&fakeTargetProjectFinder{}, &fakeValidationRunner{}, "E-CAF-14"},
 		"invalid configuration": {projectFinder(), &fakeValidationRunner{err: exaerror.New("E-CAF-6").Message("Invalid configuration.")}, "E-CAF-6"},
 	} {
 		exit, stdout, stderr := run(t, []string{"validate"}, "", "/project", test.finder, test.runner, &fakeAgentTurnValidator{})
@@ -106,11 +111,11 @@ func TestRunCIReportsConfigurationAndDiscoveryErrorsOnStandardError(t *testing.T
 }
 
 func TestRunCIReportsTheTargetProjectFinderError(t *testing.T) {
-	finder := &fakeTargetProjectFinder{err: exaerror.New("E-CAF-17").Message("The Start Directory is no directory.")}
+	finder := &fakeTargetProjectFinder{err: exaerror.New("E-CAF-14").Message("CAF could not find the Target Project: E-CAF-17: The Start Directory is no directory.")}
 
 	exit, stdout, stderr := run(t, []string{"validate"}, "", "/file", finder, &fakeValidationRunner{}, &fakeAgentTurnValidator{})
 
-	if exit != exitToolFailure || stdout != "" || !strings.Contains(stderr, targetProjectErrorCode) || !strings.Contains(stderr, "E-CAF-17") {
+	if exit != exitToolFailure || stdout != "" || !strings.Contains(stderr, "E-CAF-14") || !strings.Contains(stderr, "E-CAF-17") {
 		t.Fatalf("got exit %d, stdout %q, stderr %q; want the Target Project Finder error", exit, stdout, stderr)
 	}
 }

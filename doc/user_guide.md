@@ -8,7 +8,19 @@ CAF provides one non-interactive validation command:
 caf validate
 ```
 
-Without an agent option, the command is intended for CI. It prints a JSON report and exits with 0 for pass, 1 for a validation finding, or 2 for a tool failure.
+Without an agent option, the command is intended for CI. It prints a JSON report and exits with the Overall Result:
+
+| Overall Result | Exit status |
+| --- | --- |
+| `pass`, `not_applicable` | `0` |
+| `finding` | `1` |
+| `tool_failure` | `2` |
+
+CAF also exits with `2` and writes the error to standard error, without a report, when it cannot run the validations:
+
+* no `.caf.yaml` exists from the working directory to the filesystem root, or the working directory is no readable directory: `E-CAF-14`;
+* `.caf.yaml` is invalid, for example `E-CAF-6` for an unsupported version;
+* the command line is invalid: CAF also prints the usage.
 
 ## Project Configuration Discovery
 
@@ -63,12 +75,6 @@ The installer preserves existing settings and hooks, but a successful installati
 If a user-level `hooks.json` is a symbolic link, the installer updates its target and preserves the link and the target's permissions. Project installation rejects paths that resolve outside the Target Project.
 
 Open `/hooks` in Codex to review and trust the installed hook. The hook uses the Stop event working directory to discover the Target Project, so it does not store a project path or validation settings.
-
-## OFT Requirements Detection
-
-CAF delegates requirements detection to [OpenFastTrace](https://github.com/itsallcode/openfasttrace). Target Project contributors can define OFT Requirements in Markdown (`.md`) or reStructuredText (`.rst`) documents, including documents in the project root or `doc/requirements/`.
-
-CAF recognizes the OFT Requirement items in those documents; the presence of a document alone is not a requirement.
 
 ## Link Checker Setup
 

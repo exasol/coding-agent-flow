@@ -226,9 +226,16 @@ Rationale: The CAF Caller controls whether and where CAF changes the Codex confi
 
 ## Agent Turn Validation
 
-`req~agent-turn-validation~1`
+`req~agent-turn-validation~2`
 
-When a coding agent is about to end its turn, CAF validates the Target Project and returns a `TurnDecision`. CAF lets the agent end its turn when validation passes, and asks the agent to continue with the reason when validation finds a problem or fails. The reason names the status and the code of each problem and the names of CAF validations only.
+When a coding agent is about to end its turn, CAF validates the Target Project and returns a `TurnDecision`. CAF asks the agent to continue with the reason when validation finds a problem or fails. The reason names the status and the code of each problem and the names of CAF validations only, and for a failed validation its error code.
+
+CAF lets the agent end its turn:
+
+- when validation passes or is `not_applicable`;
+- without reason when no `.caf.yaml` exists from the Start Directory to the filesystem root;
+- without reason when CAF is interrupted before the validation ends;
+- with the error code as reason when CAF cannot read a valid Stop Event.
 
 Covers:
 
