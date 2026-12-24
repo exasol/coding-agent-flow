@@ -4,7 +4,7 @@
 
 `req~oft-tracing-validation~2`
 
-CAF validates the tracing of all OFT Specification Items in the Target Project and its subdirectories, from the specification documents to the coverage tags in the source code. It returns the OFT Validation response `{"valid":true}` when the tracing is valid, also when the Target Project has no OFT Specification Items, and `{"valid":false}` otherwise.
+CAF validates the tracing of all OFT Specification Items in the Target Project and its subdirectories, from the specification documents to the coverage tags in the source code. It returns the OFT Validation response with `valid` `true` when the tracing is valid, also when the Target Project has no OFT Specification Items, and with `valid` `false` otherwise.
 
 Covers:
 
@@ -27,6 +27,20 @@ Covers:
 Needs: dsn, scn, impl
 
 Rationale: The caller tells a failed check from invalid tracing, so a broken check never passes as valid tracing.
+
+## OFT Tracing Defect Reporting
+
+`req~oft-tracing-defect-reporting~1`
+
+CAF reports the source file, source line, and OFT Coverage of each OFT Specification Item in the `OFTValidation` response. For invalid tracing, CAF reports each OFT Tracing Defect with its OFT Specification Item, source file, source line, and kind: `uncovered`, `orphaned`, `outdated`, `predated`, or `unwanted`.
+
+Covers:
+
+- `feat~oft-validation~1`
+
+Needs: dsn, scn, impl, utest
+
+Rationale: The caller fixes each tracing defect at its source location.
 
 ## Link Validation
 

@@ -50,7 +50,7 @@ func (Adapter) Trace(ctx context.Context, targetProject global.TargetProject) (d
 	if err != nil {
 		return domain.OFTTrace{}, withDiagnosis(err, stderr, root)
 	}
-	trace, err := readASpecReport(output, result)
+	trace, err := readASpecReport(output, result, root)
 	if err != nil {
 		return domain.OFTTrace{}, withDiagnosis(err, stderr, root)
 	}
