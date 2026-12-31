@@ -23,7 +23,7 @@ require (
 	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.22.0 // indirect
+	golang.org/x/text v0.39.0 // indirect
 	// archunit requires golang.org/x/tools v0.22.0, which fails to compile with the current Go version.
 	golang.org/x/tools v0.53.0 // indirect
 )
